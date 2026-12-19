@@ -1673,8 +1673,9 @@ function jsonOut(obj) {
 
     // ==================== ANALYTICS & ENRICHMENT ====================
     function getUniqueDatesDesc() {
-      return [...new Set(state.records.map(r => r.date))].sort((a, b) => b.localeCompare(a));
-    }
+  return [...new Set(state.records.map(r => r.date))].sort((a, b) => Date.parse(b) - Date.parse(a));
+}
+
 
     function getUniqueSymbols() {
       return [...new Set(state.records.map(r => r.symbol))].sort((a, b) => a.localeCompare(b));
@@ -2016,7 +2017,10 @@ function jsonOut(obj) {
       rows.sort((a, b) => {
         const va = a[key];
         const vb = b[key];
-        if (typeof va === 'string') return va.localeCompare(vb) * dir;
+        if (key === 'date') {
+  const diff = (Date.parse(va) - Date.parse(vb)) * dir;
+  return diff !== 0 ? diff : a.symbol.localeCompare(b.symbol);
+}
         const na = Number.isFinite(va) ? va : -Infinity;
         const nb = Number.isFinite(vb) ? vb : -Infinity;
         return (na - nb) * dir;
