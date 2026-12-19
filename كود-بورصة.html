@@ -1,0 +1,3325 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مرصد تداولات الأسهم | متابعة العمليات والقيمة والكمية</title>
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="مرصد الأسهم" />
+  <meta name="application-name" content="مرصد الأسهم" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#4f46e5',
+              600: '#4338ca',
+              700: '#3730a3',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom thin scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.7);
+    }
+    .fade-in {
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .nav-tab.active {
+      background-color: #4f46e5;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+    }
+    .dark .nav-tab.active {
+      background-color: #6366f1;
+    }
+    .drop-zone.dragover {
+      border-color: #4f46e5;
+      background-color: rgba(79, 70, 229, 0.08);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-500 flex items-center justify-center text-white shrink-0 shadow-md">
+          <i data-lucide="activity" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight truncate">مرصد تداولات الأسهم</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">متابعة العمليات · القيمة النقدية · الكمية · استخراج CSV & HTML</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="saveStatusPill" title="حالة حفظ الجلسات" class="hidden lg:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+          <span id="saveStatusText">حفظ تلقائي</span>
+        </span>
+        <button id="openSyncModalBtn" title="مزامنة Google Sheets التلقائية" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-50 hover:bg-sky-100 dark:bg-sky-900/30 dark:hover:bg-sky-900/50 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 transition">
+          <i data-lucide="cloud" class="w-4 h-4"></i>
+          <span id="headerSyncText" class="hidden md:inline">مزامنة Sheets</span>
+        </button>
+        <button id="openInstallModalBtn" title="تثبيت كتطبيق على أندرويد" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-900/30 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 transition">
+          <i data-lucide="smartphone" class="w-4 h-4"></i>
+          <span class="hidden md:inline">تثبيت أندرويد</span>
+        </button>
+        <button id="openAliasModalBtn" title="قاموس تحويل الأسماء والرموز" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-900/30 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 transition">
+          <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+          <span class="hidden md:inline">قاموس الرموز</span>
+        </button>
+        <button id="exportCsvBtn" title="تصدير CSV" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span class="hidden md:inline">تصدير CSV</span>
+        </button>
+        <button id="themeToggleBtn" title="تغيير المظهر" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+          <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+          <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 pb-2.5">
+      <nav class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <button data-tab="dashboard" class="nav-tab active inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          لوحة المتابعة
+        </button>
+        <button data-tab="sessions" class="nav-tab inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="table-2" class="w-4 h-4"></i>
+          سجل الجلسات
+        </button>
+        <button data-tab="import" class="nav-tab inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="file-code-2" class="w-4 h-4"></i>
+          استخراج واستيراد البيانات
+        </button>
+        <button data-tab="compare" class="nav-tab inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="git-compare" class="w-4 h-4"></i>
+          المقارنة الدورية
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-5 space-y-5">
+    <!-- Toast Container -->
+    <div id="toastContainer" class="fixed bottom-4 left-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-2"></div>
+
+    <!-- ==================== TAB 1: DASHBOARD ==================== -->
+    <section id="tab-dashboard" class="tab-panel fade-in space-y-5">
+      <!-- Filter Bar -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1">
+            <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+            الجلسة / الفترة:
+          </label>
+          <select id="dashPeriodSelect" class="text-xs sm:text-sm font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="latest">آخر جلسة مسجلة</option>
+            <option value="last7">آخر 7 جلسات</option>
+            <option value="last30">آخر 30 جلسة</option>
+            <option value="all">كل الجلسات المسجلة</option>
+          </select>
+          <select id="dashStockFilter" class="text-xs sm:text-sm font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="ALL">جميع الأسهم</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-2 text-xs">
+          <span class="text-slate-500 dark:text-slate-400">العملة:</span>
+          <select id="currencySelect" class="font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="ج.م">ج.م (EGP)</option>
+            <option value="ر.س">ر.س (SAR)</option>
+            <option value="د.إ">د.إ (AED)</option>
+            <option value="$">USD ($)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Empty State Banner (shown only when no real records exist yet) -->
+      <div id="emptyStateBanner" class="hidden bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-900 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="database" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">السجل فارغ وجاهز لبياناتك الحقيقية</h2>
+            <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">لا توجد أي بيانات تجريبية محمّلة. ابدأ بلصق جدول من أي موقع أو استيراد ملف CSV أو كود HTML لإظهار المؤشرات والرسوم البيانية.</p>
+          </div>
+        </div>
+        <button id="emptyStartImportBtn" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition shrink-0">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          إضافة أول جلسة الآن
+        </button>
+      </div>
+
+      <!-- KPI Grid -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-slate-500 dark:text-slate-400">إجمالي القيمة النقدية</span>
+            <span class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+              <i data-lucide="banknote" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div id="kpiValue" class="text-lg sm:text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">0</div>
+          <div id="kpiValueDelta" class="text-[11px] font-semibold mt-1 text-slate-500">—</div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-slate-500 dark:text-slate-400">إجمالي كمية الأسهم</span>
+            <span class="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+              <i data-lucide="layers" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div id="kpiVolume" class="text-lg sm:text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">0</div>
+          <div id="kpiVolumeDelta" class="text-[11px] font-semibold mt-1 text-slate-500">—</div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-slate-500 dark:text-slate-400">إجمالي عدد العمليات</span>
+            <span class="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+              <i data-lucide="repeat" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div id="kpiTrades" class="text-lg sm:text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">0</div>
+          <div id="kpiTradesDelta" class="text-[11px] font-semibold mt-1 text-slate-500">—</div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-slate-500 dark:text-slate-400">متوسط قيمة العملية</span>
+            <span class="w-8 h-8 rounded-lg bg-purple-50 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 flex items-center justify-center">
+              <i data-lucide="calculator" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div id="kpiAvgTrade" class="text-lg sm:text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">0</div>
+          <div id="kpiMeta" class="text-[11px] font-semibold mt-1 text-slate-500">—</div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-extrabold">أعلى الأسهم نشاطاً</h2>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">حسب المؤشر المختار خلال الفترة المحددة</p>
+            </div>
+            <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-[11px] font-bold">
+              <button data-chart-metric="value" class="top-metric-btn px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm">القيمة</button>
+              <button data-chart-metric="volume" class="top-metric-btn px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300">الكمية</button>
+              <button data-chart-metric="trades" class="top-metric-btn px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300">العمليات</button>
+            </div>
+          </div>
+          <div class="relative h-72">
+            <canvas id="topStocksChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-extrabold">الاتجاه اليومي للجلسات</h2>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">تطور القيمة النقدية وعدد العمليات يومياً</p>
+            </div>
+            <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-[11px] font-bold">
+              <button data-trend-metric="value" class="trend-metric-btn px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm">القيمة</button>
+              <button data-trend-metric="volume" class="trend-metric-btn px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300">الكمية</button>
+              <button data-trend-metric="trades" class="trend-metric-btn px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300">العمليات</button>
+            </div>
+          </div>
+          <div class="relative h-72">
+            <canvas id="trendChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Unusual Activity Alerts + Quick Summary -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="zap" class="w-4 h-4 text-amber-500"></i>
+            <h2 class="text-sm font-extrabold">رصد النشاط غير الطبيعي (آخر جلسة مقارنة بالمتوسط التاريخي)</h2>
+          </div>
+          <button id="goToImportBtn" class="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1">
+            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+            استيراد جلسة جديدة
+          </button>
+        </div>
+        <div id="anomalyGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: SESSIONS TABLE ==================== -->
+    <section id="tab-sessions" class="tab-panel hidden fade-in space-y-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[220px]">
+            <div class="relative flex-1 min-w-[180px] max-w-xs">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2"></i>
+              <input id="tableSearch" type="text" placeholder="ابحث باسم أو رمز السهم..." class="w-full pr-9 pl-3 py-2 text-xs sm:text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <select id="tableDateFilter" class="text-xs sm:text-sm font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="ALL">كل التواريخ</option>
+            </select>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="backupJsonBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">
+              <i data-lucide="save" class="w-3.5 h-3.5"></i>
+              نسخ احتياطي JSON
+            </button>
+            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition cursor-pointer">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              استعادة JSON
+              <input id="restoreJsonInput" type="file" accept=".json" class="hidden" />
+            </label>
+            <button id="clearAllBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-900/30 dark:hover:bg-rose-900/50 dark:text-rose-400 transition">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              مسح البيانات
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto -mx-4 px-4">
+          <table class="w-full text-right border-collapse text-xs sm:text-sm min-w-[820px]">
+            <thead>
+              <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 text-[11px] sm:text-xs font-bold">
+                <th class="py-3 px-2 cursor-pointer hover:text-indigo-600 select-none" data-sort="date">التاريخ ↕</th>
+                <th class="py-3 px-2 cursor-pointer hover:text-indigo-600 select-none" data-sort="symbol">السهم / الرمز ↕</th>
+                <th class="py-3 px-2 cursor-pointer hover:text-indigo-600 select-none" data-sort="trades">عدد العمليات ↕</th>
+                <th class="py-3 px-2 cursor-pointer hover:text-indigo-600 select-none" data-sort="value">القيمة النقدية ↕</th>
+                <th class="py-3 px-2 cursor-pointer hover:text-indigo-600 select-none" data-sort="volume">كمية الأسهم ↕</th>
+                <th class="py-3 px-2 cursor-pointer hover:text-indigo-600 select-none" data-sort="avgTradeValue">متوسط العملية ↕</th>
+                <th class="py-3 px-2 cursor-pointer hover:text-indigo-600 select-none" data-sort="vwap">متوسط السعر VWAP ↕</th>
+                <th class="py-3 px-2 cursor-pointer hover:text-indigo-600 select-none" data-sort="valueChangePct">تغير القيمة % ↕</th>
+                <th class="py-3 px-2 text-center">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="sessionsTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/70"></tbody>
+          </table>
+        </div>
+        <div id="tableFooterInfo" class="text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: IMPORT & EXTRACTOR ==================== -->
+    <section id="tab-import" class="tab-panel hidden fade-in space-y-4">
+      <!-- Prominent Session Date Selector BEFORE Import -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border-2 border-indigo-200 dark:border-indigo-900/80 p-3.5 sm:p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-indigo-700 dark:text-indigo-300">
+            <i data-lucide="calendar-days" class="w-4 h-4"></i>
+            تاريخ الجلسة قبل الإضافة:
+          </div>
+          <input id="globalSessionDate" type="date" class="rounded-lg border border-indigo-300 dark:border-indigo-700 bg-indigo-50/60 dark:bg-slate-800 px-3 py-1.5 text-xs sm:text-sm font-extrabold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <div class="inline-flex items-center gap-1">
+            <button type="button" data-quick-date="0" class="quick-date-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-indigo-100 dark:bg-slate-800 dark:hover:bg-indigo-900/40 text-slate-700 dark:text-slate-200 transition">اليوم</button>
+            <button type="button" data-quick-date="-1" class="quick-date-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-indigo-100 dark:bg-slate-800 dark:hover:bg-indigo-900/40 text-slate-700 dark:text-slate-200 transition">أمس</button>
+            <button type="button" data-quick-date="-2" class="quick-date-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-indigo-100 dark:bg-slate-800 dark:hover:bg-indigo-900/40 text-slate-700 dark:text-slate-200 transition">قبل يومين</button>
+          </div>
+        </div>
+        <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
+          <input id="forceGlobalSessionDate" type="checkbox" class="rounded text-indigo-600 focus:ring-indigo-500" />
+          اعتماد هذا التاريخ لجميع الصفوف (تجاهل تاريخ الجدول إن وجد)
+        </label>
+      </div>
+
+      <!-- Mode Selector -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-2 flex flex-wrap gap-2 shadow-sm">
+        <button data-import-mode="paste" class="import-mode-btn flex-1 min-w-[150px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          <i data-lucide="clipboard-paste" class="w-4 h-4"></i>
+          لصق مباشر من موقع
+        </button>
+        <button data-import-mode="html" class="import-mode-btn flex-1 min-w-[140px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 bg-indigo-600 text-white shadow-sm transition">
+          <i data-lucide="code-2" class="w-4 h-4"></i>
+          استخراج من كود HTML
+        </button>
+        <button data-import-mode="csv" class="import-mode-btn flex-1 min-w-[140px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+          استيراد ملف CSV / نص
+        </button>
+        <button data-import-mode="manual" class="import-mode-btn flex-1 min-w-[140px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          <i data-lucide="plus-square" class="w-4 h-4"></i>
+          إدخال يدوي لسهم واحد
+        </button>
+      </div>
+
+      <!-- Direct Website Copy-Paste Panel -->
+      <div id="import-paste-panel" class="import-panel hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold">استخراج ذكي من النسخ واللصق المباشر من المواقع</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">حدد الجدول من أي موقع تداول (Ctrl+C) والصقه هنا (Ctrl+V). تلتقط الأداة تلقائياً بنية الجدول المخفية (HTML) أو النص المجدول (Tab / مسافات / أسطر متعددة).</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="loadSamplePasteBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 transition">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              تجربة نص منسوخ من موقع
+            </button>
+            <button id="readClipboardBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 transition">
+              <i data-lucide="clipboard" class="w-3.5 h-3.5"></i>
+              لصق من الحافظة
+            </button>
+          </div>
+        </div>
+
+        <div id="pasteCaptureBadge" class="hidden rounded-xl px-3 py-2 text-xs font-bold bg-emerald-50 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center gap-2">
+          <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+          <span id="pasteCaptureText"></span>
+        </div>
+
+        <textarea id="pasteSourceInput" rows="7" placeholder="اضغط هنا ثم الصق مباشرة (Ctrl+V) أي جدول أو بيانات منسوخة من موقع البورصة أو مباشر أو Investing..." class="w-full rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-3 text-xs sm:text-sm focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 transition"></textarea>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="parsePasteBtn" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
+              <i data-lucide="wand-2" class="w-4 h-4"></i>
+              تحليل واستخراج البيانات
+            </button>
+            <div class="flex items-center gap-1.5 text-xs">
+              <span class="font-bold text-slate-500">طريقة الفصل:</span>
+              <select id="pasteModeSelect" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 font-semibold">
+                <option value="auto">تلقائي ذكي</option>
+                <option value="html">جدول HTML الملتقط</option>
+                <option value="tab">فصل بـ Tab (جداول المواقع)</option>
+                <option value="spaces">فصل بمسافتين أو أكثر</option>
+                <option value="lines">أسطر متعددة لكل سهم</option>
+              </select>
+            </div>
+            <div id="pasteChunkWrap" class="hidden flex items-center gap-1.5 text-xs">
+              <span class="font-bold text-slate-500">عدد الأسطر/سهم:</span>
+              <input id="pasteChunkSize" type="number" min="2" max="20" value="5" class="w-16 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1.5 font-bold text-center" />
+            </div>
+            <button id="clearPasteBtn" class="px-3 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">مسح</button>
+          </div>
+          <div id="pasteTablePickerWrap" class="hidden flex items-center gap-2">
+            <label class="text-xs font-bold text-slate-500">اختر الجدول:</label>
+            <select id="pasteTableSelect" class="text-xs font-bold rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5"></select>
+          </div>
+        </div>
+      </div>
+
+      <!-- HTML Extractor Panel -->
+      <div id="import-html-panel" class="import-panel bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold">محرك استخراج البيانات الاحترافي من كود HTML</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">الصق كود HTML لصفحة التداول أو الجدول (أو ارفع ملف <code class="px-1 bg-slate-100 dark:bg-slate-800 rounded">.html</code>)، وستقوم الأداة باستخراج الجداول وتنظيف الأرقام العربية والإنجليزية تلقائياً.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="loadSampleHtmlBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 transition">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              تحميل مثال HTML للتجربة
+            </button>
+            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition cursor-pointer">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              رفع ملف HTML
+              <input id="htmlFileInput" type="file" accept=".html,.htm,.txt" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <textarea id="htmlSourceInput" rows="7" dir="ltr" placeholder="الصق كود HTML هنا (مثال: <table><tr><th>السهم</th><th>عدد العمليات</th><th>القيمة</th><th>الكمية</th></tr>...</table>)" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-3 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <button id="parseHtmlBtn" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
+              <i data-lucide="scan-search" class="w-4 h-4"></i>
+              تحليل واستخراج الجداول
+            </button>
+            <button id="clearHtmlBtn" class="px-3 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">مسح</button>
+          </div>
+          <div id="htmlTablePickerWrap" class="hidden flex items-center gap-2">
+            <label class="text-xs font-bold text-slate-500">اختر الجدول:</label>
+            <select id="htmlTableSelect" class="text-xs font-bold rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5"></select>
+          </div>
+        </div>
+      </div>
+
+      <!-- CSV Import Panel -->
+      <div id="import-csv-panel" class="import-panel hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold">استيراد ملف CSV أو نص مجدول</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">يدعم الفواصل (، / ; / Tab) والأعمدة العربية والإنجليزية مع ربط الأعمدة يدوياً إذا اختلف الترتيب.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="downloadTemplateBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 transition">
+              <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+              تحميل قالب CSV جاهز
+            </button>
+            <button id="loadSampleCsvBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 transition">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              تجربة نص CSV
+            </button>
+          </div>
+        </div>
+
+        <label id="csvDropZone" class="drop-zone border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-6 flex flex-col items-center justify-center text-center cursor-pointer hover:border-indigo-500 transition bg-slate-50/70 dark:bg-slate-950/50">
+          <i data-lucide="upload-cloud" class="w-8 h-8 text-indigo-500 mb-2"></i>
+          <span class="text-sm font-bold">اسحب ملف CSV هنا أو اضغط لاختيار الملف</span>
+          <span class="text-[11px] text-slate-500 mt-1">يدعم .csv و .tsv و .txt بترميز UTF-8</span>
+          <input id="csvFileInput" type="file" accept=".csv,.tsv,.txt" class="hidden" />
+        </label>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-500 mb-1.5">أو الصق بيانات CSV مباشرة:</label>
+          <textarea id="csvSourceInput" rows="5" dir="ltr" placeholder="التاريخ,السهم,عدد العمليات,القيمة النقدية,كمية الأسهم&#10;2026-12-17,COMI,3250,485000000,5800000" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-3 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button id="parseCsvBtn" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
+            <i data-lucide="table" class="w-4 h-4"></i>
+            تحليل بيانات CSV
+          </button>
+          <div class="flex items-center gap-2 text-xs">
+            <span class="font-bold text-slate-500">الفاصل:</span>
+            <select id="csvDelimiterSelect" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 font-semibold">
+              <option value="auto">تلقائي</option>
+              <option value=",">فاصلة (,)</option>
+              <option value=";">فاصلة منقوطة (;)</option>
+              <option value="\t">Tab</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Manual Single Entry Panel -->
+      <div id="import-manual-panel" class="import-panel hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+        <div>
+          <h2 class="text-sm sm:text-base font-extrabold">إضافة أو تعديل جلسة سهم يدوياً</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">أدخل بيانات الجلسة لسهم محدد ليتم إضافتها فوراً إلى السجل والتحليلات.</p>
+        </div>
+        <form id="manualEntryForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <div>
+            <label class="block text-xs font-bold mb-1">تاريخ الجلسة *</label>
+            <input id="manualDate" type="date" required class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">رمز / اسم السهم *</label>
+            <input id="manualSymbol" type="text" required placeholder="مثال: COMI أو البنك التجاري" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">عدد العمليات المنفذة *</label>
+            <input id="manualTrades" type="number" min="0" step="1" required placeholder="مثال: 2450" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">القيمة النقدية المتداولة *</label>
+            <input id="manualValue" type="number" min="0" step="any" required placeholder="مثال: 350000000" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">كمية الأسهم المتداولة *</label>
+            <input id="manualVolume" type="number" min="0" step="1" required placeholder="مثال: 4200000" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">سعر الإغلاق (اختياري)</label>
+            <input id="manualClose" type="number" min="0" step="any" placeholder="مثال: 83.40" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="sm:col-span-2 lg:col-span-3 flex items-center gap-2 pt-1">
+            <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+              حفظ السجل في المتابعة
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Shared Column Mapping & Extraction Preview -->
+      <div id="extractionPreviewCard" class="hidden bg-white dark:bg-slate-900 rounded-2xl border-2 border-indigo-200 dark:border-indigo-900 p-4 sm:p-5 shadow-md space-y-4 fade-in">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold flex items-center gap-2">
+              <i data-lucide="wand-2" class="w-4 h-4 text-indigo-500"></i>
+              معاينة وربط الأعمدة قبل الاستيراد
+            </h3>
+            <p id="previewStats" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5"></p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="previewAliasBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 transition">
+              <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
+              قاموس تحويل الأسماء
+            </button>
+            <label class="text-xs font-bold text-slate-500">عند تكرار السهم والتاريخ:</label>
+            <select id="duplicateMode" class="text-xs font-bold rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5">
+              <option value="replace">تحديث / استبدال القديم</option>
+              <option value="skip">تجاهل المكرر</option>
+              <option value="add">إضافة كصف مستقل</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Column Mapping Dropdowns -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 bg-slate-50 dark:bg-slate-950/70 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">رمز / اسم السهم *</label>
+            <select id="mapSymbol" class="w-full text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 font-semibold"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">عدد العمليات *</label>
+            <select id="mapTrades" class="w-full text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 font-semibold"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">القيمة النقدية *</label>
+            <select id="mapValue" class="w-full text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 font-semibold"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">كمية الأسهم *</label>
+            <select id="mapVolume" class="w-full text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 font-semibold"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">التاريخ (اختياري)</label>
+            <select id="mapDate" class="w-full text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 font-semibold"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">سعر الإغلاق (اختياري)</label>
+            <select id="mapClose" class="w-full text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 font-semibold"></select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2 text-xs">
+            <label class="font-bold text-slate-600 dark:text-slate-300">التاريخ الافتراضي (إذا لا يوجد عمود تاريخ):</label>
+            <input id="defaultImportDate" type="date" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 font-semibold" />
+          </div>
+          <label class="inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer">
+            <input id="firstRowIsHeader" type="checkbox" checked class="rounded text-indigo-600 focus:ring-indigo-500" />
+            الصف الأول يحتوي على أسماء الأعمدة
+          </label>
+        </div>
+
+        <!-- Preview Table -->
+        <div class="overflow-x-auto max-h-64 border border-slate-200 dark:border-slate-800 rounded-xl">
+          <table class="w-full text-right text-xs min-w-[600px]">
+            <thead id="previewTableHead" class="bg-slate-100 dark:bg-slate-800 sticky top-0 text-[11px] font-bold"></thead>
+            <tbody id="previewTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+          <button id="cancelPreviewBtn" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">إلغاء</button>
+          <button id="confirmImportBtn" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            استيراد وحفظ الصفوف الصالحة
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: PERIODIC COMPARISON ==================== -->
+    <section id="tab-compare" class="tab-panel hidden fade-in space-y-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold">مقارنة جلستين أو فترتين زمنيتين</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">قارن عدد العمليات والقيمة النقدية والكمية لكل سهم بين تاريخين لمعرفة اتجاه السيولة.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">الجلسة الأساسية (السابقة)</label>
+              <select id="compareDateA" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 font-semibold"></select>
+            </div>
+            <div class="pt-4 text-slate-400">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">الجلسة المقارنة (الأحدث)</label>
+              <select id="compareDateB" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 font-semibold"></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="relative h-72">
+          <canvas id="compareChart"></canvas>
+        </div>
+
+        <div class="overflow-x-auto -mx-4 px-4">
+          <table class="w-full text-right text-xs sm:text-sm min-w-[760px]">
+            <thead>
+              <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 text-[11px] font-bold">
+                <th class="py-2.5 px-2">السهم</th>
+                <th class="py-2.5 px-2">عمليات (السابقة)</th>
+                <th class="py-2.5 px-2">عمليات (الأحدث)</th>
+                <th class="py-2.5 px-2">تغير العمليات</th>
+                <th class="py-2.5 px-2">قيمة (الأحدث)</th>
+                <th class="py-2.5 px-2">تغير القيمة</th>
+                <th class="py-2.5 px-2">تغير الكمية</th>
+              </tr>
+            </thead>
+            <tbody id="compareTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Stock Detail Modal -->
+  <div id="stockModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto p-5 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 id="modalStockTitle" class="text-lg font-extrabold"></h3>
+          <p id="modalStockSubtitle" class="text-xs text-slate-500"></p>
+        </div>
+        <button id="closeStockModal" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modalKpis" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+      <div class="relative h-60">
+        <canvas id="modalStockChart"></canvas>
+      </div>
+      <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+        <table class="w-full text-right text-xs">
+          <thead class="bg-slate-100 dark:bg-slate-800 text-[11px] font-bold">
+            <tr>
+              <th class="py-2 px-3">التاريخ</th>
+              <th class="py-2 px-3">العمليات</th>
+              <th class="py-2 px-3">القيمة</th>
+              <th class="py-2 px-3">الكمية</th>
+              <th class="py-2 px-3">متوسط العملية</th>
+              <th class="py-2 px-3">VWAP</th>
+            </tr>
+          </thead>
+          <tbody id="modalHistoryBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alias Dictionary Modal -->
+  <div id="aliasModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-5 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold flex items-center gap-2">
+            <i data-lucide="arrow-left-right" class="w-5 h-5 text-indigo-500"></i>
+            قاموس تحويل أسماء الشركات إلى رموز
+          </h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">يُطبَّق تلقائياً بعد استخراج البيانات (CSV / HTML / نسخ ولصق / إدخال يدوي) لتحويل الأسماء العربية أو الطويلة إلى رمز موحّد.</p>
+        </div>
+        <button id="closeAliasModal" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Add Rule Form -->
+      <form id="addAliasForm" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-50 dark:bg-slate-950/60 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+        <div class="sm:col-span-5">
+          <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">اسم الشركة كما يظهر في الموقع *</label>
+          <input id="aliasFromInput" type="text" required placeholder="مثال: بنك البركة" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="sm:col-span-4">
+          <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">الرمز المعتمد (Ticker) *</label>
+          <input id="aliasToInput" type="text" required placeholder="مثال: SAUD" dir="ltr" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs sm:text-sm font-bold uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="sm:col-span-3 flex items-end">
+          <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition h-[34px]">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            إضافة قاعدة
+          </button>
+        </div>
+      </form>
+
+      <!-- Auto Toggle & Apply Existing -->
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <label class="inline-flex items-center gap-2 font-bold cursor-pointer">
+          <input id="autoApplyAliasToggle" type="checkbox" checked class="rounded text-indigo-600 focus:ring-indigo-500" />
+          تحويل الأسماء تلقائياً عند الاستخراج والاستيراد
+        </label>
+        <button id="applyAliasesExistingBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 transition">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          تطبيق القاموس على السجل الحالي
+        </button>
+      </div>
+
+      <!-- Rules List -->
+      <div class="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+        <table class="w-full text-right text-xs">
+          <thead class="bg-slate-100 dark:bg-slate-800 text-[11px] font-bold">
+            <tr>
+              <th class="py-2 px-3">النص الأصلي (الاسم أو الجزء المطابق)</th>
+              <th class="py-2 px-3">يُحوَّل إلى</th>
+              <th class="py-2 px-3 text-center w-16">حذف</th>
+            </tr>
+          </thead>
+          <tbody id="aliasTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Android Install & Persistence Guide Modal -->
+  <div id="installModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-lg p-5 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-500 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="smartphone" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-extrabold">تثبيت التطبيق على هاتف أندرويد</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">يعمل بملء الشاشة مع حفظ تلقائي دائم لجميع الجلسات</p>
+          </div>
+        </div>
+        <button id="closeInstallModal" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 p-3 text-xs space-y-1">
+        <div class="font-extrabold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
+          <i data-lucide="shield-check" class="w-4 h-4"></i>
+          حالة الحفظ الدائم للجلسات
+        </div>
+        <p id="installStorageInfo" class="text-emerald-700 dark:text-emerald-200/90 leading-relaxed">
+          يتم حفظ جميع جلسات الأسهم والإعدادات وقاموس الرموز تلقائياً داخل ذاكرة هاتفك/متصفحك (LocalStorage + IndexedDB) ولا تُفقد عند إغلاق التطبيق.
+        </p>
+      </div>
+
+      <div class="space-y-2.5 text-xs text-slate-700 dark:text-slate-300">
+        <div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+          <span class="w-6 h-6 rounded-full bg-indigo-600 text-white font-extrabold flex items-center justify-center shrink-0">1</span>
+          <div>افتح ملف الأداة في متصفح <strong>Google Chrome</strong> على هاتفك الأندرويد.</div>
+        </div>
+        <div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+          <span class="w-6 h-6 rounded-full bg-indigo-600 text-white font-extrabold flex items-center justify-center shrink-0">2</span>
+          <div>اضغط على قائمة الثلاث نقاط (<strong>⋮</strong>) أعلى المتصفح ثم اختر <strong>«تثبيت التطبيق»</strong> أو <strong>«إضافة إلى الشاشة الرئيسية»</strong>.</div>
+        </div>
+        <div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+          <span class="w-6 h-6 rounded-full bg-indigo-600 text-white font-extrabold flex items-center justify-center shrink-0">3</span>
+          <div>إذا أردت نقل بياناتك بين الكمبيوتر والهاتف، استخدم زر <strong>«نسخ احتياطي JSON»</strong> و<strong>«استعادة JSON»</strong> من تبويب سجل الجلسات.</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+        <button id="forceSaveNowBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+          <i data-lucide="save" class="w-4 h-4"></i>
+          حفظ الجلسات الآن
+        </button>
+        <button id="closeInstallModalFooter" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile-Safe Backup & Restore Modal -->
+  <div id="backupModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto p-5 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-base font-extrabold flex items-center gap-2">
+            <i data-lucide="database-backup" class="w-5 h-5 text-emerald-500"></i>
+            النسخ الاحتياطي واستعادة البيانات (آمن للهاتف)
+          </h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">انسخ النص أو شاركه مباشرة إلى واتساب / الملاحظات / Google Drive بدون تجميد أو إغلاق التطبيق.</p>
+        </div>
+        <button id="closeBackupModal" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <button id="copyBackupTextBtn" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
+          <i data-lucide="copy" class="w-4 h-4"></i>
+          نسخ النص احتياطياً
+        </button>
+        <button id="shareBackupBtn" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
+          <i data-lucide="share-2" class="w-4 h-4"></i>
+          مشاركة (أندرويد)
+        </button>
+        <button id="downloadBackupFileBtn" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          تحميل ملف (للكمبيوتر)
+        </button>
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between text-[11px] font-bold text-slate-500">
+          <span>نص النسخة الاحتياطية (يمكنك أيضاً لصق نسخة قديمة هنا للاستعادة)</span>
+          <span id="backupMetaCount" class="text-indigo-600 dark:text-indigo-400"></span>
+        </div>
+        <textarea id="backupJsonTextarea" rows="7" dir="ltr" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-3 text-[11px] font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <button id="restoreFromTextareaBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white transition">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          استعادة من النص أعلاه
+        </button>
+        <button id="closeBackupModalFooter" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Google Sheets Auto-Sync Modal -->
+  <div id="syncModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto p-5 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-sky-500 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="cloud" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-extrabold">مزامنة Google Sheets التلقائية الفورية</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">اربط الأداة بجدول Google Sheet خاص بك لمزامنة الجلسات وقاموس الرموز بين الهاتف والكمبيوتر لحظياً</p>
+          </div>
+        </div>
+        <button id="closeSyncModal" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Status Box -->
+      <div id="syncStatusBox" class="rounded-xl p-3 text-xs font-bold border bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 flex items-center gap-2">
+        <i data-lucide="info" class="w-4 h-4 shrink-0"></i>
+        <span id="syncStatusDetail">غير متصل بعد — ألصق رابط تطبيق الويب من Google Apps Script بالأسفل للربط.</span>
+      </div>
+
+      <!-- URL Input & Toggles -->
+      <div class="space-y-3 bg-slate-50 dark:bg-slate-950/60 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
+        <div>
+          <label class="block text-xs font-bold mb-1">رابط Google Apps Script Web App URL *</label>
+          <input id="syncScriptUrlInput" type="url" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <label class="inline-flex items-center gap-2 font-bold cursor-pointer">
+            <input id="syncAutoEnabledToggle" type="checkbox" class="rounded text-sky-600 focus:ring-sky-500" />
+            مزامنة تلقائية عند كل إضافة/تعديل وعند فتح التطبيق
+          </label>
+          <div class="flex items-center gap-1.5">
+            <span class="font-bold text-slate-500">عند السحب:</span>
+            <select id="syncMergeMode" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-[11px] font-bold">
+              <option value="merge">دمج ذكي (الأفضل لجهازين)</option>
+              <option value="replace">استبدال المحلي بالسحابة</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <button id="saveSyncSettingsBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white transition">
+            <i data-lucide="save" class="w-3.5 h-3.5"></i>
+            حفظ واختبار الاتصال
+          </button>
+          <button id="syncPushNowBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+            <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i>
+            رفع الآن (Push)
+          </button>
+          <button id="syncPullNowBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition">
+            <i data-lucide="cloud-download" class="w-3.5 h-3.5"></i>
+            سحب الآن (Pull)
+          </button>
+        </div>
+      </div>
+
+      <!-- Setup Instructions + Copy Script -->
+      <div class="space-y-2.5 text-xs">
+        <div class="flex items-center justify-between">
+          <h4 class="font-extrabold text-slate-800 dark:text-slate-100">خطوات الربط لمرة واحدة (مجانية 100%)</h4>
+          <button id="copyAppsScriptBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 transition">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            نسخ كود Apps Script الجاهز
+          </button>
+        </div>
+        <ol class="list-decimal list-inside space-y-1 text-slate-600 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-slate-800/40 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+          <li>أنشئ ملف <strong>Google Sheet</strong> جديد على حسابك.</li>
+          <li>من القائمة العلوية اختر <strong>الإضافات (Extensions)</strong> ← <strong>Apps Script</strong>.</li>
+          <li>اضغط زر <strong>«نسخ كود Apps Script الجاهز»</strong> بالأعلى، ثم امسح الكود الموجود وألصق الكود الجديد واضغط حفظ.</li>
+          <li>اضغط <strong>نشر (Deploy)</strong> ← <strong>نشر جديد (New deployment)</strong> ← اختر النوع <strong>تطبيق ويب (Web app)</strong>.</li>
+          <li>اضبط الصلاحية على: <strong>Execute as: Me</strong> و<strong>Who has access: Anyone</strong> ثم اضغط Deploy وانسخ الرابط الناتج وألصقه بالأعلى على هاتفك وكمبيوترك.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-sm p-5 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-9 h-9 rounded-full bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 id="confirmTitle" class="text-sm font-extrabold">تأكيد الإجراء</h3>
+          <p id="confirmMessage" class="text-xs text-slate-600 dark:text-slate-300 mt-1"></p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2">
+        <button id="confirmCancelBtn" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700">إلغاء</button>
+        <button id="confirmOkBtn" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== STATE & SAMPLE DATA ====================
+    const STORAGE_KEY = 'stock_tracker_records_v1';
+    const SETTINGS_KEY = 'stock_tracker_settings_v1';
+    const ALIASES_KEY = 'stock_tracker_aliases_v1';
+    const SYNC_KEY = 'stock_tracker_sync_v1';
+
+    const SAMPLE_HTML_SNIPPET = `<div class="market-summary">
+  <h3>تقرير جلسة التداول - 2026-12-17</h3>
+  <table class="egx-table">
+    <thead>
+      <tr>
+        <th>رمز السهم</th>
+        <th>عدد العمليات</th>
+        <th>القيمة النقدية</th>
+        <th>كمية الأسهم</th>
+        <th>سعر الإغلاق</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>COMI</strong></td><td>4,120</td><td>638,500,000</td><td>7,320,000</td><td>87.22</td></tr>
+      <tr><td><strong>TMGH</strong></td><td>2,490</td><td>352,100,000</td><td>6,110,000</td><td>57.62</td></tr>
+      <tr><td><strong>SWDY</strong></td><td>1,870</td><td>264,000,000</td><td>3,290,000</td><td>80.24</td></tr>
+      <tr><td><strong>FWRY</strong></td><td>٣٬٨٥٠</td><td>٢٨٩٬٤٠٠٬٠٠٠</td><td>٣٢٬٤٠٠٬٠٠٠</td><td>٨٫٩٣</td></tr>
+      <tr><td><strong>ETEL</strong></td><td>1,340</td><td>142,800,000</td><td>3,950,000</td><td>36.15</td></tr>
+      <tr><td><strong>HRHO</strong></td><td>1,710</td><td>168,200,000</td><td>7,120,000</td><td>23.62</td></tr>
+    </tbody>
+  </table>
+</div>`;
+
+    let state = {
+      records: [],
+      isDemo: false,
+      currency: 'ج.م',
+      aliases: [{ from: 'بنك البركة', to: 'SAUD' }],
+      autoApplyAliases: true,
+      sync: {
+        url: '',
+        enabled: false,
+        mergeMode: 'merge',
+        lastSyncedAt: '',
+      },
+      sortKey: 'date',
+      sortDir: 'desc',
+      topMetric: 'value',
+      trendMetric: 'value',
+      extractedTables: [],
+      pasteExtractedTables: [],
+      lastPastedHtml: '',
+      activeRawRows: [],
+      pendingConfirmCallback: null,
+    };
+
+    let charts = {
+      topStocks: null,
+      trend: null,
+      compare: null,
+      modal: null,
+    };
+
+    // ==================== PERSISTENCE (LocalStorage + IndexedDB + PWA) ====================
+    const IDB_NAME = 'StockTrackerPersistentDB';
+    const IDB_STORE = 'state';
+
+    function updateSaveStatus(label) {
+      const el = document.getElementById('saveStatusText');
+      if (el) el.textContent = label;
+    }
+
+    function openIdb() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error('No IndexedDB'));
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveToIdb(payload) {
+      try {
+        const db = await openIdb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(payload, 'app_state');
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+        db.close();
+      } catch (e) {
+        // Fallback already handled by localStorage
+      }
+    }
+
+    async function loadFromIdb() {
+      try {
+        const db = await openIdb();
+        const data = await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get('app_state');
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+        db.close();
+        return data;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function attachPwaManifest() {
+      try {
+        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4f46e5"/><stop offset="100%" stop-color="#10b981"/></linearGradient></defs><rect width="192" height="192" rx="40" fill="url(#g)"/><path d="M32 108h26l20-48 26 84 22-46h34" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        const iconDataUri = 'data:image/svg+xml;base64,' + btoa(iconSvg);
+
+        const appleIcon = document.createElement('link');
+        appleIcon.rel = 'apple-touch-icon';
+        appleIcon.href = iconDataUri;
+        document.head.appendChild(appleIcon);
+
+        const manifest = {
+          name: 'مرصد تداولات الأسهم',
+          short_name: 'مرصد الأسهم',
+          description: 'متابعة عدد العمليات والقيمة النقدية وكمية الأسهم مع حفظ الجلسات واستخراج CSV و HTML',
+          lang: 'ar',
+          dir: 'rtl',
+          display: 'standalone',
+          orientation: 'portrait-primary',
+          theme_color: '#4f46e5',
+          background_color: '#f8fafc',
+          start_url: '.',
+          icons: [
+            { src: iconDataUri, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+            { src: iconDataUri, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' },
+          ],
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = URL.createObjectURL(blob);
+        document.head.appendChild(link);
+      } catch (e) {
+        // Ignore manifest errors in restricted previews
+      }
+    }
+
+    function requestPersistentStorage() {
+      try {
+        if (navigator.storage && navigator.storage.persist) {
+          navigator.storage.persist().catch(() => {});
+        }
+      } catch (e) {}
+    }
+    function loadState() {
+      try {
+        const savedSettings = localStorage.getItem(SETTINGS_KEY);
+        if (savedSettings) {
+          const parsed = JSON.parse(savedSettings);
+          if (parsed.currency) state.currency = parsed.currency;
+          if (typeof parsed.autoApplyAliases === 'boolean') state.autoApplyAliases = parsed.autoApplyAliases;
+          if (parsed.theme === 'dark') {
+            document.documentElement.classList.add('dark');
+          }
+        }
+        const savedAliases = localStorage.getItem(ALIASES_KEY);
+        if (savedAliases) {
+          const parsedAliases = JSON.parse(savedAliases);
+          if (Array.isArray(parsedAliases)) state.aliases = parsedAliases;
+        }
+        const savedSync = localStorage.getItem(SYNC_KEY);
+        if (savedSync) {
+          const parsedSync = JSON.parse(savedSync);
+          if (parsedSync && typeof parsedSync === 'object') {
+            state.sync = { ...state.sync, ...parsedSync };
+          }
+        }
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed.records) && !parsed.isDemo) {
+            state.records = parsed.records;
+            state.isDemo = false;
+            return;
+          }
+          if (parsed && parsed.isDemo) {
+            // Clear legacy demo records so they never mix with real data
+            localStorage.removeItem(STORAGE_KEY);
+          }
+        }
+      } catch (e) {
+        // Storage unavailable; start clean in memory
+      }
+      state.records = [];
+      state.isDemo = false;
+    }
+
+    function saveState(skipAutoSyncPush = false) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          records: state.records,
+          isDemo: state.isDemo,
+        }));
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+          currency: state.currency,
+          theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
+          autoApplyAliases: state.autoApplyAliases,
+        }));
+        localStorage.setItem(ALIASES_KEY, JSON.stringify(state.aliases));
+        localStorage.setItem(SYNC_KEY, JSON.stringify(state.sync));
+      } catch (e) {
+        // Ignore quota or storage restriction
+      }
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      updateSaveStatus(`محفوظ ${timeStr}`);
+      saveToIdb({
+        records: state.records,
+        isDemo: false,
+        currency: state.currency,
+        aliases: state.aliases,
+        autoApplyAliases: state.autoApplyAliases,
+        sync: state.sync,
+        theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
+        savedAt: now.toISOString(),
+      });
+      if (!skipAutoSyncPush) scheduleAutoSyncPush();
+    }
+
+    // ==================== GOOGLE SHEETS AUTO-SYNC ENGINE ====================
+    const APPS_SCRIPT_CODE = `function doGet(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var action = (e && e.parameter && e.parameter.action) ? e.parameter.action : 'pull';
+  if (action === 'ping') {
+    return jsonOut({ ok: true, message: 'Connected successfully' });
+  }
+  var sessionsSheet = ss.getSheetByName('Sessions');
+  var aliasesSheet = ss.getSheetByName('Aliases');
+  var metaSheet = ss.getSheetByName('Meta');
+
+  var records = [];
+  if (sessionsSheet && sessionsSheet.getLastRow() > 1) {
+    var rows = sessionsSheet.getRange(2, 1, sessionsSheet.getLastRow() - 1, 7).getValues();
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (!r[1] || !r[2]) continue;
+      records.push({
+        id: String(r[0] || ('gs_' + i)),
+        date: formatDateCell(r[1]),
+        symbol: String(r[2]),
+        trades: Number(r[3]) || 0,
+        value: Number(r[4]) || 0,
+        volume: Number(r[5]) || 0,
+        close: (r[6] === '' || r[6] === null) ? null : Number(r[6])
+      });
+    }
+  }
+
+  var aliases = [];
+  if (aliasesSheet && aliasesSheet.getLastRow() > 1) {
+    var aRows = aliasesSheet.getRange(2, 1, aliasesSheet.getLastRow() - 1, 2).getValues();
+    for (var j = 0; j < aRows.length; j++) {
+      if (aRows[j][0] && aRows[j][1]) {
+        aliases.push({ from: String(aRows[j][0]), to: String(aRows[j][1]) });
+      }
+    }
+  }
+
+  var meta = {};
+  if (metaSheet && metaSheet.getLastRow() > 1) {
+    var mRows = metaSheet.getRange(2, 1, metaSheet.getLastRow() - 1, 2).getValues();
+    for (var k = 0; k < mRows.length; k++) {
+      meta[String(mRows[k][0])] = mRows[k][1];
+    }
+  }
+
+  return jsonOut({
+    ok: true,
+    records: records,
+    aliases: aliases,
+    currency: meta.currency || '',
+    autoApplyAliases: meta.autoApplyAliases === undefined ? true : String(meta.autoApplyAliases) === 'true',
+    updatedAt: meta.updatedAt || ''
+  });
+}
+
+function doPost(e) {
+  var body = JSON.parse(e.postData.contents || '{}');
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  var sessionsSheet = ss.getSheetByName('Sessions') || ss.insertSheet('Sessions');
+  sessionsSheet.clear();
+  sessionsSheet.appendRow(['id', 'date', 'symbol', 'trades', 'value', 'volume', 'close', 'avgTradeValue', 'vwap']);
+  var records = Array.isArray(body.records) ? body.records : [];
+  if (records.length > 0) {
+    var vals = records.map(function(r) {
+      var trd = Number(r.trades) || 0;
+      var val = Number(r.value) || 0;
+      var vol = Number(r.volume) || 0;
+      return [
+        String(r.id || ''),
+        String(r.date || ''),
+        String(r.symbol || ''),
+        trd,
+        val,
+        vol,
+        (r.close === null || r.close === undefined) ? '' : Number(r.close),
+        trd > 0 ? Math.round((val / trd) * 100) / 100 : '',
+        vol > 0 ? Math.round((val / vol) * 10000) / 10000 : ''
+      ];
+    });
+    sessionsSheet.getRange(2, 1, vals.length, 9).setValues(vals);
+  }
+
+  var aliasesSheet = ss.getSheetByName('Aliases') || ss.insertSheet('Aliases');
+  aliasesSheet.clear();
+  aliasesSheet.appendRow(['from', 'to']);
+  var aliases = Array.isArray(body.aliases) ? body.aliases : [];
+  if (aliases.length > 0) {
+    var aVals = aliases.map(function(a) { return [String(a.from || ''), String(a.to || '')]; });
+    aliasesSheet.getRange(2, 1, aVals.length, 2).setValues(aVals);
+  }
+
+  var metaSheet = ss.getSheetByName('Meta') || ss.insertSheet('Meta');
+  metaSheet.clear();
+  metaSheet.appendRow(['key', 'value']);
+  metaSheet.getRange(2, 1, 3, 2).setValues([
+    ['currency', String(body.currency || 'ج.م')],
+    ['autoApplyAliases', String(Boolean(body.autoApplyAliases))],
+    ['updatedAt', new Date().toISOString()]
+  ]);
+
+  return jsonOut({ ok: true, count: records.length, updatedAt: new Date().toISOString() });
+}
+
+function formatDateCell(val) {
+  if (val instanceof Date) {
+    return Utilities.formatDate(val, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  }
+  return String(val).slice(0, 10);
+}
+
+function jsonOut(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+
+    let syncPushTimer = null;
+    let isSyncBusy = false;
+
+    function setSyncUiStatus(text, tone = 'neutral') {
+      const box = document.getElementById('syncStatusBox');
+      const detail = document.getElementById('syncStatusDetail');
+      const hdr = document.getElementById('headerSyncText');
+      if (detail) detail.textContent = text;
+      if (hdr) {
+        if (tone === 'ok') hdr.textContent = 'متزامن ✓';
+        else if (tone === 'busy') hdr.textContent = 'جاري المزامنة...';
+        else if (tone === 'error') hdr.textContent = 'خطأ مزامنة';
+        else hdr.textContent = 'مزامنة Sheets';
+      }
+      if (box) {
+        const toneCls = {
+          ok: 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300',
+          busy: 'bg-sky-50 dark:bg-sky-950/40 border-sky-200 dark:border-sky-800 text-sky-800 dark:text-sky-300',
+          error: 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300',
+          neutral: 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200',
+        };
+        box.className = `rounded-xl p-3 text-xs font-bold border flex items-center gap-2 ${toneCls[tone] || toneCls.neutral}`;
+      }
+    }
+
+    function scheduleAutoSyncPush() {
+      if (!state.sync.enabled || !state.sync.url) return;
+      if (syncPushTimer) clearTimeout(syncPushTimer);
+      syncPushTimer = setTimeout(() => {
+        pushToGoogleSheets(true);
+      }, 1500);
+    }
+
+    async function pushToGoogleSheets(silent = false) {
+      const url = (state.sync.url || '').trim();
+      if (!url) {
+        if (!silent) showToast('أدخل رابط Google Apps Script أولاً', 'error');
+        return false;
+      }
+      if (isSyncBusy) return false;
+      isSyncBusy = true;
+      setSyncUiStatus('جاري رفع الجلسات إلى Google Sheets...', 'busy');
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            records: state.records,
+            aliases: state.aliases,
+            currency: state.currency,
+            autoApplyAliases: state.autoApplyAliases,
+          }),
+        });
+        const data = await res.json();
+        if (!data || !data.ok) throw new Error('Sync failed');
+        state.sync.lastSyncedAt = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+        saveState(true);
+        setSyncUiStatus(`تم الرفع والمزامنة بنجاح (${state.records.length} سجل · ${state.sync.lastSyncedAt})`, 'ok');
+        if (!silent) showToast(`تم رفع ${state.records.length} سجل إلى Google Sheets`, 'success');
+        return true;
+      } catch (e) {
+        setSyncUiStatus('تعذر الرفع إلى Google Sheets — تأكد من الرابط وصلاحية Anyone', 'error');
+        if (!silent) showToast('تعذر الاتصال بـ Google Sheets', 'error');
+        return false;
+      } finally {
+        isSyncBusy = false;
+      }
+    }
+
+    async function pullFromGoogleSheets(silent = false) {
+      const url = (state.sync.url || '').trim();
+      if (!url) {
+        if (!silent) showToast('أدخل رابط Google Apps Script أولاً', 'error');
+        return false;
+      }
+      if (isSyncBusy) return false;
+      isSyncBusy = true;
+      setSyncUiStatus('جاري سحب آخر الجلسات من Google Sheets...', 'busy');
+      try {
+        const sep = url.includes('?') ? '&' : '?';
+        const res = await fetch(`${url}${sep}action=pull&t=${Date.now()}`);
+        const data = await res.json();
+        if (!data || !data.ok || !Array.isArray(data.records)) throw new Error('Invalid response');
+
+        const mergeMode = state.sync.mergeMode || 'merge';
+        if (mergeMode === 'replace' || state.records.length === 0) {
+          state.records = data.records;
+        } else {
+          const map = new Map();
+          for (const r of state.records) map.set(`${r.date}__${String(r.symbol).toLowerCase()}`, r);
+          for (const r of data.records) map.set(`${r.date}__${String(r.symbol).toLowerCase()}`, r);
+          state.records = [...map.values()];
+        }
+
+        if (Array.isArray(data.aliases) && data.aliases.length > 0) {
+          if (mergeMode === 'replace') state.aliases = data.aliases;
+          else {
+            const aMap = new Map();
+            for (const a of state.aliases) aMap.set(normalizeCompanyKey(a.from), a);
+            for (const a of data.aliases) aMap.set(normalizeCompanyKey(a.from), a);
+            state.aliases = [...aMap.values()];
+          }
+        }
+        if (data.currency) state.currency = data.currency;
+        state.isDemo = false;
+        state.sync.lastSyncedAt = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+        saveState(true);
+        renderAll();
+        setSyncUiStatus(`تم السحب والمزامنة بنجاح (${state.records.length} سجل · ${state.sync.lastSyncedAt})`, 'ok');
+        if (!silent) showToast(`تم سحب أحدث البيانات (${state.records.length} سجل)`, 'success');
+        return true;
+      } catch (e) {
+        setSyncUiStatus('تعذر السحب من Google Sheets — تحقق من الرابط أو اتصال الإنترنت', 'error');
+        if (!silent) showToast('تعذر سحب البيانات من Google Sheets', 'error');
+        return false;
+      } finally {
+        isSyncBusy = false;
+      }
+    }
+
+    // ==================== NUMBER & DATE PARSING ====================
+    function normalizeDigits(str) {
+      if (str == null) return '';
+      const ar = '٠١٢٣٤٥٦٧٨٩';
+      const fa = '۰۱۲۳۴۵۶۷۸۹';
+      return String(str)
+        .replace(/[٠-٩]/g, d => ar.indexOf(d))
+        .replace(/[۰-۹]/g, d => fa.indexOf(d))
+        .replace(/٬/g, ',')
+        .replace(/٫/g, '.');
+    }
+
+    function parseSmartNumber(raw) {
+      if (raw == null) return NaN;
+      let s = normalizeDigits(raw).trim();
+      if (!s || s === '-' || s === '—' || s === 'N/A' || s === 'n/a') return NaN;
+
+      // Suffix multipliers (Arabic & English)
+      let mult = 1;
+      if (/مليار|(?:\b|[\d\s])B\b|bn/i.test(s)) mult = 1e9;
+      else if (/مليون|(?:\b|[\d\s])M\b|mn/i.test(s)) mult = 1e6;
+      else if (/ألف|الف|(?:\b|[\d\s])K\b/i.test(s)) mult = 1e3;
+
+      // Keep digits, dots, commas, minus
+      s = s.replace(/[^\d.,-]/g, '');
+      if (!s) return NaN;
+
+      // Handle comma vs dot decimal formats
+      if (s.includes(',') && s.includes('.')) {
+        if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
+          // European: 1.234,56
+          s = s.replace(/\./g, '').replace(',', '.');
+        } else {
+          // Standard: 1,234.56
+          s = s.replace(/,/g, '');
+        }
+      } else if (s.includes(',')) {
+        const parts = s.split(',');
+        if (parts.length > 2 || parts[parts.length - 1].length === 3) {
+          s = s.replace(/,/g, '');
+        } else {
+          s = s.replace(',', '.');
+        }
+      }
+
+      const num = parseFloat(s);
+      return Number.isFinite(num) ? num * mult : NaN;
+    }
+
+    function parseSmartDate(raw, fallback) {
+      const s = normalizeDigits(raw || '').trim();
+      if (!s) return fallback;
+      // YYYY-MM-DD or YYYY/MM/DD
+      let m = s.match(/(\d{4})[-\/\.](\d{1,2})[-\/\.](\d{1,2})/);
+      if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+      // DD-MM-YYYY or DD/MM/YYYY
+      m = s.match(/(\d{1,2})[-\/\.](\d{1,2})[-\/\.](\d{4})/);
+      if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+      return fallback;
+    }
+
+    function getTodayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // ==================== COMPANY NAME -> TICKER ALIASES ====================
+    function normalizeCompanyKey(str) {
+      return normalizeDigits(str || '')
+        .toLowerCase()
+        .replace(/[\u064B-\u065F\u0670]/g, '') // strip Arabic diacritics
+        .replace(/[أإآ]/g, 'ا')
+        .replace(/ة/g, 'ه')
+        .replace(/ى/g, 'ي')
+        .replace(/[-_./\\]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function resolveSymbolAlias(rawName) {
+      const original = String(rawName || '').trim();
+      if (!original || !state.autoApplyAliases || !state.aliases.length) {
+        return { symbol: original, original, converted: false };
+      }
+      const normInput = normalizeCompanyKey(original);
+      // 1. Exact normalized match
+      for (const rule of state.aliases) {
+        const normFrom = normalizeCompanyKey(rule.from);
+        if (normFrom && normInput === normFrom) {
+          return { symbol: rule.to.trim().toUpperCase(), original, converted: rule.to.trim().toUpperCase() !== original };
+        }
+      }
+      // 2. Partial match (longest matching rule first)
+      const sorted = [...state.aliases].sort((a, b) => (b.from || '').length - (a.from || '').length);
+      for (const rule of sorted) {
+        const normFrom = normalizeCompanyKey(rule.from);
+        if (normFrom && normFrom.length >= 2 && normInput.includes(normFrom)) {
+          return { symbol: rule.to.trim().toUpperCase(), original, converted: rule.to.trim().toUpperCase() !== original };
+        }
+      }
+      return { symbol: original, original, converted: false };
+    }
+
+    function renderAliasTable() {
+      const tbody = document.getElementById('aliasTableBody');
+      if (!tbody) return;
+      document.getElementById('autoApplyAliasToggle').checked = state.autoApplyAliases;
+      if (!state.aliases.length) {
+        tbody.innerHTML = '<tr><td colspan="3" class="py-5 text-center text-slate-500">لا توجد قواعد تحويل بعد. أضف أول قاعدة بالأعلى.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = state.aliases.map((rule, idx) => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+          <td class="py-2 px-3 font-semibold">${escapeHtml(rule.from)}</td>
+          <td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-extrabold text-[11px]">${escapeHtml(rule.to)}</span></td>
+          <td class="py-2 px-3 text-center">
+            <button type="button" class="p-1 rounded hover:bg-rose-50 dark:hover:bg-rose-900/30 text-slate-400 hover:text-rose-600 transition" data-del-alias="${idx}" title="حذف القاعدة">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('');
+      tbody.querySelectorAll('[data-del-alias]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = parseInt(btn.getAttribute('data-del-alias'), 10);
+          state.aliases.splice(i, 1);
+          saveState();
+          renderAliasTable();
+          if (!document.getElementById('extractionPreviewCard').classList.contains('hidden')) {
+            renderPreviewTable();
+          }
+          showToast('تم حذف قاعدة التحويل', 'info');
+        });
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function openAliasModal() {
+      renderAliasTable();
+      document.getElementById('aliasModal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ==================== FORMATTING ====================
+    function formatCompact(n) {
+      if (!Number.isFinite(n)) return '0';
+      const abs = Math.abs(n);
+      if (abs >= 1e9) return (n / 1e9).toFixed(2) + ' مليار';
+      if (abs >= 1e6) return (n / 1e6).toFixed(2) + ' م';
+      if (abs >= 1e3) return (n / 1e3).toFixed(1) + ' ألف';
+      return n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+    }
+
+    function formatNum(n, maxDec = 0) {
+      if (!Number.isFinite(n)) return '—';
+      return n.toLocaleString('en-US', { maximumFractionDigits: maxDec });
+    }
+
+    function formatMoney(n, compact = false) {
+      if (!Number.isFinite(n)) return '—';
+      return (compact ? formatCompact(n) : formatNum(n, 0)) + ' ' + state.currency;
+    }
+
+    function deltaBadge(pct) {
+      if (!Number.isFinite(pct)) return '<span class="text-slate-400">—</span>';
+      const arrow = pct > 0 ? '▲' : pct < 0 ? '▼' : '•';
+      const cls = pct > 0
+        ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30'
+        : pct < 0
+          ? 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-900/30'
+          : 'text-slate-500 bg-slate-100 dark:bg-slate-800';
+      return `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-bold tabular-nums ${cls}">${arrow} ${Math.abs(pct).toFixed(1)}%</span>`;
+    }
+
+    // ==================== UI FEEDBACK ====================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-slate-800 text-white dark:bg-indigo-600',
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto rounded-xl px-4 py-3 text-xs sm:text-sm font-bold shadow-lg flex items-center justify-between gap-2 fade-in ${colors[type] || colors.info}`;
+      el.innerHTML = `<span>${escapeHtml(message)}</span><button class="opacity-80 hover:opacity-100 text-base leading-none">&times;</button>`;
+      el.querySelector('button').addEventListener('click', () => el.remove());
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 4200);
+    }
+
+    function openConfirm(title, message, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      state.pendingConfirmCallback = onConfirm;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    // ==================== ANALYTICS & ENRICHMENT ====================
+    function getUniqueDatesDesc() {
+      return [...new Set(state.records.map(r => r.date))].sort((a, b) => b.localeCompare(a));
+    }
+
+    function getUniqueSymbols() {
+      return [...new Set(state.records.map(r => r.symbol))].sort((a, b) => a.localeCompare(b));
+    }
+
+    function getEnrichedRecords() {
+      // Group by symbol ordered ascending by date to compute previous session change
+      const bySymbol = {};
+      const sortedAsc = [...state.records].sort((a, b) => a.date.localeCompare(b.date));
+      const enriched = [];
+
+      for (const r of sortedAsc) {
+        const prev = bySymbol[r.symbol];
+        const avgTradeValue = r.trades > 0 ? r.value / r.trades : NaN;
+        const vwap = r.volume > 0 ? r.value / r.volume : NaN;
+        const valueChangePct = prev && prev.value > 0 ? ((r.value - prev.value) / prev.value) * 100 : NaN;
+        const tradesChangePct = prev && prev.trades > 0 ? ((r.trades - prev.trades) / prev.trades) * 100 : NaN;
+        const volumeChangePct = prev && prev.volume > 0 ? ((r.volume - prev.volume) / prev.volume) * 100 : NaN;
+        const item = {
+          ...r,
+          avgTradeValue,
+          vwap,
+          valueChangePct,
+          tradesChangePct,
+          volumeChangePct,
+        };
+        enriched.push(item);
+        bySymbol[r.symbol] = r;
+      }
+      return enriched;
+    }
+
+    function getDashboardFilteredRecords() {
+      const period = document.getElementById('dashPeriodSelect').value;
+      const stock = document.getElementById('dashStockFilter').value;
+      const dates = getUniqueDatesDesc();
+      let allowedDates = new Set(dates);
+
+      if (period === 'latest' && dates.length > 0) allowedDates = new Set([dates[0]]);
+      else if (period === 'last7') allowedDates = new Set(dates.slice(0, 7));
+      else if (period === 'last30') allowedDates = new Set(dates.slice(0, 30));
+
+      return state.records.filter(r => allowedDates.has(r.date) && (stock === 'ALL' || r.symbol === stock));
+    }
+
+    // ==================== RENDER FUNCTIONS ====================
+    function renderAll() {
+      document.getElementById('emptyStateBanner').classList.toggle('hidden', state.records.length > 0);
+      document.getElementById('currencySelect').value = state.currency;
+      populateFilterSelects();
+      renderDashboard();
+      renderSessionsTable();
+      renderCompareTab();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function populateFilterSelects() {
+      const symbols = getUniqueSymbols();
+      const dates = getUniqueDatesDesc();
+
+      const dashStock = document.getElementById('dashStockFilter');
+      const prevDashStock = dashStock.value;
+      dashStock.innerHTML = '<option value="ALL">جميع الأسهم</option>' +
+        symbols.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      if (symbols.includes(prevDashStock)) dashStock.value = prevDashStock;
+
+      const tableDate = document.getElementById('tableDateFilter');
+      const prevTableDate = tableDate.value;
+      tableDate.innerHTML = '<option value="ALL">كل التواريخ</option>' +
+        dates.map(d => `<option value="${d}">${d}</option>`).join('');
+      if (dates.includes(prevTableDate)) tableDate.value = prevTableDate;
+
+      const compA = document.getElementById('compareDateA');
+      const compB = document.getElementById('compareDateB');
+      const prevA = compA.value;
+      const prevB = compB.value;
+      const dateOpts = dates.map(d => `<option value="${d}">${d}</option>`).join('');
+      compA.innerHTML = dateOpts;
+      compB.innerHTML = dateOpts;
+      if (dates.length > 0) {
+        compB.value = dates.includes(prevB) ? prevB : dates[0];
+        compA.value = dates.includes(prevA) ? prevA : (dates[1] || dates[0]);
+      }
+    }
+
+    function getChartColors() {
+      const dark = document.documentElement.classList.contains('dark');
+      return {
+        text: dark ? '#cbd5e1' : '#475569',
+        grid: dark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(148, 163, 184, 0.25)',
+      };
+    }
+
+    function renderDashboard() {
+      const filtered = getDashboardFilteredRecords();
+      const totalValue = filtered.reduce((s, r) => s + r.value, 0);
+      const totalVolume = filtered.reduce((s, r) => s + r.volume, 0);
+      const totalTrades = filtered.reduce((s, r) => s + r.trades, 0);
+      const avgTrade = totalTrades > 0 ? totalValue / totalTrades : 0;
+
+      document.getElementById('kpiValue').textContent = formatMoney(totalValue, true);
+      document.getElementById('kpiVolume').textContent = formatCompact(totalVolume);
+      document.getElementById('kpiTrades').textContent = formatNum(totalTrades);
+      document.getElementById('kpiAvgTrade').textContent = formatMoney(avgTrade, true);
+
+      const uniqueDates = [...new Set(filtered.map(r => r.date))];
+      const uniqueStocks = [...new Set(filtered.map(r => r.symbol))];
+      document.getElementById('kpiMeta').textContent = `${uniqueStocks.length} سهم · ${uniqueDates.length} جلسة`;
+
+      // Delta vs previous session when viewing latest session
+      const period = document.getElementById('dashPeriodSelect').value;
+      const stock = document.getElementById('dashStockFilter').value;
+      const allDates = getUniqueDatesDesc();
+      if (period === 'latest' && allDates.length >= 2) {
+        const prevDate = allDates[1];
+        const prevRows = state.records.filter(r => r.date === prevDate && (stock === 'ALL' || r.symbol === stock));
+        const pVal = prevRows.reduce((s, r) => s + r.value, 0);
+        const pVol = prevRows.reduce((s, r) => s + r.volume, 0);
+        const pTrd = prevRows.reduce((s, r) => s + r.trades, 0);
+        const fmtDelta = (curr, prev) => {
+          if (prev <= 0) return '<span class="text-slate-400">لا توجد جلسة سابقة</span>';
+          const pct = ((curr - prev) / prev) * 100;
+          return `${deltaBadge(pct)} <span class="text-slate-400 mr-1">مقارنة بـ ${prevDate}</span>`;
+        };
+        document.getElementById('kpiValueDelta').innerHTML = fmtDelta(totalValue, pVal);
+        document.getElementById('kpiVolumeDelta').innerHTML = fmtDelta(totalVolume, pVol);
+        document.getElementById('kpiTradesDelta').innerHTML = fmtDelta(totalTrades, pTrd);
+      } else {
+        document.getElementById('kpiValueDelta').textContent = `القيمة الدقيقة: ${formatNum(totalValue)}`;
+        document.getElementById('kpiVolumeDelta').textContent = `الكمية الدقيقة: ${formatNum(totalVolume)}`;
+        document.getElementById('kpiTradesDelta').textContent = `العمليات الدقيقة: ${formatNum(totalTrades)}`;
+      }
+
+      renderTopStocksChart(filtered);
+      renderTrendChart();
+      renderAnomalies();
+    }
+
+    function renderTopStocksChart(filtered) {
+      const grouped = {};
+      for (const r of filtered) {
+        if (!grouped[r.symbol]) grouped[r.symbol] = { value: 0, volume: 0, trades: 0 };
+        grouped[r.symbol].value += r.value;
+        grouped[r.symbol].volume += r.volume;
+        grouped[r.symbol].trades += r.trades;
+      }
+      const metric = state.topMetric;
+      const metricLabels = {
+        value: `القيمة النقدية (${state.currency})`,
+        volume: 'كمية الأسهم',
+        trades: 'عدد العمليات',
+      };
+      const metricColors = {
+        value: '#10b981',
+        volume: '#4f46e5',
+        trades: '#f59e0b',
+      };
+
+      const top = Object.entries(grouped)
+        .map(([symbol, vals]) => ({ symbol, val: vals[metric] }))
+        .sort((a, b) => b.val - a.val)
+        .slice(0, 10);
+
+      const { text, grid } = getChartColors();
+      const ctx = document.getElementById('topStocksChart').getContext('2d');
+      if (charts.topStocks) charts.topStocks.destroy();
+
+      charts.topStocks = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: top.map(x => x.symbol),
+          datasets: [{
+            label: metricLabels[metric],
+            data: top.map(x => x.val),
+            backgroundColor: metricColors[metric],
+            borderRadius: 8,
+            maxBarThickness: 42,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (c) => `${metricLabels[metric]}: ${formatNum(c.raw)}`,
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: text, font: { family: 'Cairo', weight: '700' } }, grid: { display: false } },
+            y: {
+              ticks: { color: text, callback: (v) => formatCompact(v), font: { family: 'Cairo' } },
+              grid: { color: grid }
+            }
+          }
+        }
+      });
+    }
+
+    function renderTrendChart() {
+      const stock = document.getElementById('dashStockFilter').value;
+      const metric = state.trendMetric;
+      const metricLabels = {
+        value: `القيمة النقدية (${state.currency})`,
+        volume: 'كمية الأسهم',
+        trades: 'عدد العمليات',
+      };
+      const metricColors = {
+        value: '#10b981',
+        volume: '#4f46e5',
+        trades: '#f59e0b',
+      };
+
+      const byDate = {};
+      for (const r of state.records) {
+        if (stock !== 'ALL' && r.symbol !== stock) continue;
+        byDate[r.date] = (byDate[r.date] || 0) + r[metric];
+      }
+      const dates = Object.keys(byDate).sort();
+      const { text, grid } = getChartColors();
+      const ctx = document.getElementById('trendChart').getContext('2d');
+      if (charts.trend) charts.trend.destroy();
+
+      charts.trend = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: dates,
+          datasets: [{
+            label: metricLabels[metric],
+            data: dates.map(d => byDate[d]),
+            borderColor: metricColors[metric],
+            backgroundColor: metricColors[metric] + '22',
+            borderWidth: 2.5,
+            fill: true,
+            tension: 0.32,
+            pointRadius: 4,
+            pointHoverRadius: 6,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (c) => `${metricLabels[metric]}: ${formatNum(c.raw)}`,
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: text, font: { family: 'Cairo', size: 11 } }, grid: { display: false } },
+            y: {
+              ticks: { color: text, callback: (v) => formatCompact(v), font: { family: 'Cairo' } },
+              grid: { color: grid }
+            }
+          }
+        }
+      });
+    }
+
+    function renderAnomalies() {
+      const container = document.getElementById('anomalyGrid');
+      const dates = getUniqueDatesDesc();
+      if (dates.length < 2) {
+        container.innerHTML = `<div class="col-span-full text-xs text-slate-500 py-4 text-center">أضف جلستين على الأقل لتفعيل رصد النشاط غير الطبيعي مقارنة بالمتوسط التاريخي.</div>`;
+        return;
+      }
+      const latestDate = dates[0];
+      const latestRows = state.records.filter(r => r.date === latestDate);
+      const alerts = [];
+
+      for (const r of latestRows) {
+        const hist = state.records.filter(h => h.symbol === r.symbol && h.date !== latestDate);
+        if (hist.length === 0) continue;
+        const avgVal = hist.reduce((s, h) => s + h.value, 0) / hist.length;
+        const avgTrd = hist.reduce((s, h) => s + h.trades, 0) / hist.length;
+        const valRatio = avgVal > 0 ? r.value / avgVal : 1;
+        const trdRatio = avgTrd > 0 ? r.trades / avgTrd : 1;
+        const score = Math.max(valRatio, trdRatio);
+        alerts.push({ ...r, valRatio, trdRatio, score, avgVal, avgTrd });
+      }
+
+      alerts.sort((a, b) => b.score - a.score);
+      const top = alerts.slice(0, 6);
+      if (top.length === 0) {
+        container.innerHTML = `<div class="col-span-full text-xs text-slate-500 py-4 text-center">لا توجد بيانات كافية للمقارنة بعد.</div>`;
+        return;
+      }
+
+      container.innerHTML = top.map(a => {
+        const hot = a.score >= 1.3;
+        const pctVal = (a.valRatio - 1) * 100;
+        const pctTrd = (a.trdRatio - 1) * 100;
+        return `
+          <div class="p-3 rounded-xl border ${hot ? 'border-amber-300 dark:border-amber-700 bg-amber-50/60 dark:bg-amber-900/15' : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40'} cursor-pointer hover:shadow-sm transition" data-open-stock="${escapeHtml(a.symbol)}">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="font-extrabold text-sm">${escapeHtml(a.symbol)}</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${hot ? 'bg-amber-200/80 text-amber-900 dark:bg-amber-800 dark:text-amber-100' : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200'}">
+                ${a.score.toFixed(2)}x المتوسط
+              </span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-[11px]">
+              <div>
+                <div class="text-slate-500 dark:text-slate-400">القيمة (${latestDate})</div>
+                <div class="font-bold tabular-nums">${formatMoney(a.value, true)}</div>
+                <div class="mt-0.5">${deltaBadge(pctVal)}</div>
+              </div>
+              <div>
+                <div class="text-slate-500 dark:text-slate-400">العمليات</div>
+                <div class="font-bold tabular-nums">${formatNum(a.trades)} عملية</div>
+                <div class="mt-0.5">${deltaBadge(pctTrd)}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('[data-open-stock]').forEach(el => {
+        el.addEventListener('click', () => openStockModal(el.getAttribute('data-open-stock')));
+      });
+    }
+
+    function renderSessionsTable() {
+      const enriched = getEnrichedRecords();
+      const query = document.getElementById('tableSearch').value.trim().toLowerCase();
+      const dateFilter = document.getElementById('tableDateFilter').value;
+
+      let rows = enriched.filter(r => {
+        if (dateFilter !== 'ALL' && r.date !== dateFilter) return false;
+        if (query && !r.symbol.toLowerCase().includes(query) && !r.date.includes(query)) return false;
+        return true;
+      });
+
+      const key = state.sortKey;
+      const dir = state.sortDir === 'asc' ? 1 : -1;
+      rows.sort((a, b) => {
+        const va = a[key];
+        const vb = b[key];
+        if (typeof va === 'string') return va.localeCompare(vb) * dir;
+        const na = Number.isFinite(va) ? va : -Infinity;
+        const nb = Number.isFinite(vb) ? vb : -Infinity;
+        return (na - nb) * dir;
+      });
+
+      const tbody = document.getElementById('sessionsTableBody');
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-10 text-center text-slate-500">لا توجد سجلات مطابقة. جرّب تغيير البحث أو استيراد بيانات جديدة.</td></tr>`;
+      } else {
+        tbody.innerHTML = rows.map(r => `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+            <td class="py-2.5 px-2 tabular-nums text-slate-600 dark:text-slate-300 font-semibold">${escapeHtml(r.date)}</td>
+            <td class="py-2.5 px-2">
+              <button class="font-extrabold text-indigo-600 dark:text-indigo-400 hover:underline" data-open-stock="${escapeHtml(r.symbol)}">${escapeHtml(r.symbol)}</button>
+            </td>
+            <td class="py-2.5 px-2 tabular-nums font-bold">${formatNum(r.trades)}</td>
+            <td class="py-2.5 px-2 tabular-nums font-bold text-emerald-700 dark:text-emerald-400">${formatMoney(r.value)}</td>
+            <td class="py-2.5 px-2 tabular-nums font-semibold">${formatNum(r.volume)}</td>
+            <td class="py-2.5 px-2 tabular-nums">${formatMoney(r.avgTradeValue, true)}</td>
+            <td class="py-2.5 px-2 tabular-nums">${Number.isFinite(r.vwap) ? r.vwap.toFixed(2) : '—'}</td>
+            <td class="py-2.5 px-2">${deltaBadge(r.valueChangePct)}</td>
+            <td class="py-2.5 px-2 text-center">
+              <button class="p-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-900/30 text-slate-400 hover:text-rose-600 transition" title="حذف السجل" data-delete-id="${escapeHtml(r.id)}">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      tbody.querySelectorAll('[data-open-stock]').forEach(el => {
+        el.addEventListener('click', () => openStockModal(el.getAttribute('data-open-stock')));
+      });
+      tbody.querySelectorAll('[data-delete-id]').forEach(el => {
+        el.addEventListener('click', () => {
+          const id = el.getAttribute('data-delete-id');
+          state.records = state.records.filter(r => r.id !== id);
+          state.isDemo = false;
+          saveState();
+          renderAll();
+          showToast('تم حذف السجل بنجاح', 'info');
+        });
+      });
+
+      const sumVal = rows.reduce((s, r) => s + r.value, 0);
+      const sumVol = rows.reduce((s, r) => s + r.volume, 0);
+      const sumTrd = rows.reduce((s, r) => s + r.trades, 0);
+      document.getElementById('tableFooterInfo').innerHTML = `
+        <span>عرض <strong>${rows.length}</strong> سجل من أصل <strong>${state.records.length}</strong></span>
+        <span class="tabular-nums">المجموع الظاهر: <strong>${formatNum(sumTrd)}</strong> عملية · <strong>${formatMoney(sumVal, true)}</strong> · <strong>${formatCompact(sumVol)}</strong> سهم</span>
+      `;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderCompareTab() {
+      const dateA = document.getElementById('compareDateA').value;
+      const dateB = document.getElementById('compareDateB').value;
+      const tbody = document.getElementById('compareTableBody');
+      const ctx = document.getElementById('compareChart').getContext('2d');
+
+      if (!dateA || !dateB) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-500">لا توجد جلسات كافية للمقارنة.</td></tr>`;
+        if (charts.compare) charts.compare.destroy();
+        return;
+      }
+
+      const mapA = {};
+      const mapB = {};
+      for (const r of state.records) {
+        if (r.date === dateA) mapA[r.symbol] = r;
+        if (r.date === dateB) mapB[r.symbol] = r;
+      }
+      const allSymbols = [...new Set([...Object.keys(mapA), ...Object.keys(mapB)])].sort();
+
+      const compData = allSymbols.map(symbol => {
+        const a = mapA[symbol] || { trades: 0, value: 0, volume: 0 };
+        const b = mapB[symbol] || { trades: 0, value: 0, volume: 0 };
+        const trdPct = a.trades > 0 ? ((b.trades - a.trades) / a.trades) * 100 : NaN;
+        const valPct = a.value > 0 ? ((b.value - a.value) / a.value) * 100 : NaN;
+        const volPct = a.volume > 0 ? ((b.volume - a.volume) / a.volume) * 100 : NaN;
+        return { symbol, a, b, trdPct, valPct, volPct };
+      }).sort((x, y) => y.b.value - x.b.value);
+
+      tbody.innerHTML = compData.map(c => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+          <td class="py-2.5 px-2 font-extrabold">${escapeHtml(c.symbol)}</td>
+          <td class="py-2.5 px-2 tabular-nums">${formatNum(c.a.trades)}</td>
+          <td class="py-2.5 px-2 tabular-nums font-bold">${formatNum(c.b.trades)}</td>
+          <td class="py-2.5 px-2">${deltaBadge(c.trdPct)}</td>
+          <td class="py-2.5 px-2 tabular-nums font-bold text-emerald-700 dark:text-emerald-400">${formatMoney(c.b.value, true)}</td>
+          <td class="py-2.5 px-2">${deltaBadge(c.valPct)}</td>
+          <td class="py-2.5 px-2">${deltaBadge(c.volPct)}</td>
+        </tr>
+      `).join('');
+
+      const { text, grid } = getChartColors();
+      if (charts.compare) charts.compare.destroy();
+      const chartSubset = compData.slice(0, 10);
+      charts.compare = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: chartSubset.map(c => c.symbol),
+          datasets: [
+            { label: `القيمة (${dateA})`, data: chartSubset.map(c => c.a.value), backgroundColor: '#94a3b8', borderRadius: 6 },
+            { label: `القيمة (${dateB})`, data: chartSubset.map(c => c.b.value), backgroundColor: '#4f46e5', borderRadius: 6 },
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${formatMoney(c.raw, true)}` } }
+          },
+          scales: {
+            x: { ticks: { color: text, font: { family: 'Cairo', weight: '700' } }, grid: { display: false } },
+            y: { ticks: { color: text, callback: (v) => formatCompact(v), font: { family: 'Cairo' } }, grid: { color: grid } }
+          }
+        }
+      });
+    }
+
+    function openStockModal(symbol) {
+      const history = state.records
+        .filter(r => r.symbol === symbol)
+        .sort((a, b) => a.date.localeCompare(b.date));
+      if (history.length === 0) return;
+
+      document.getElementById('modalStockTitle').textContent = `التاريخ الدوري للسهم: ${symbol}`;
+      document.getElementById('modalStockSubtitle').textContent = `إجمالي ${history.length} جلسة مسجلة`;
+
+      const sumVal = history.reduce((s, r) => s + r.value, 0);
+      const sumVol = history.reduce((s, r) => s + r.volume, 0);
+      const sumTrd = history.reduce((s, r) => s + r.trades, 0);
+      const avgVal = sumVal / history.length;
+
+      document.getElementById('modalKpis').innerHTML = `
+        <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800"><div class="text-[11px] text-slate-500">مجموع القيمة</div><div class="font-extrabold text-sm tabular-nums">${formatMoney(sumVal, true)}</div></div>
+        <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800"><div class="text-[11px] text-slate-500">مجموع الكمية</div><div class="font-extrabold text-sm tabular-nums">${formatCompact(sumVol)}</div></div>
+        <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800"><div class="text-[11px] text-slate-500">مجموع العمليات</div><div class="font-extrabold text-sm tabular-nums">${formatNum(sumTrd)}</div></div>
+        <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800"><div class="text-[11px] text-slate-500">متوسط القيمة/جلسة</div><div class="font-extrabold text-sm tabular-nums">${formatMoney(avgVal, true)}</div></div>
+      `;
+
+      document.getElementById('modalHistoryBody').innerHTML = [...history].reverse().map(r => `
+        <tr>
+          <td class="py-2 px-3 tabular-nums font-semibold">${r.date}</td>
+          <td class="py-2 px-3 tabular-nums">${formatNum(r.trades)}</td>
+          <td class="py-2 px-3 tabular-nums font-bold text-emerald-700 dark:text-emerald-400">${formatMoney(r.value, true)}</td>
+          <td class="py-2 px-3 tabular-nums">${formatNum(r.volume)}</td>
+          <td class="py-2 px-3 tabular-nums">${r.trades > 0 ? formatMoney(r.value / r.trades, true) : '—'}</td>
+          <td class="py-2 px-3 tabular-nums">${r.volume > 0 ? (r.value / r.volume).toFixed(2) : '—'}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('stockModal').classList.remove('hidden');
+
+      const { text, grid } = getChartColors();
+      const ctx = document.getElementById('modalStockChart').getContext('2d');
+      if (charts.modal) charts.modal.destroy();
+      charts.modal = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: history.map(h => h.date),
+          datasets: [
+            {
+              label: `القيمة (${state.currency})`,
+              data: history.map(h => h.value),
+              borderColor: '#10b981',
+              backgroundColor: 'rgba(16,185,129,0.12)',
+              fill: true,
+              yAxisID: 'y',
+              tension: 0.3,
+            },
+            {
+              label: 'عدد العمليات',
+              data: history.map(h => h.trades),
+              borderColor: '#f59e0b',
+              borderDash: [4, 4],
+              yAxisID: 'y1',
+              tension: 0.3,
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { ticks: { color: text }, grid: { display: false } },
+            y: { position: 'right', ticks: { color: text, callback: v => formatCompact(v) }, grid: { color: grid } },
+            y1: { position: 'left', ticks: { color: '#f59e0b' }, grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    // ==================== HTML & CSV PARSING ENGINE ====================
+    function parseCsvText(text, delimiterPref = 'auto') {
+      const clean = text.replace(/^\uFEFF/, '').trim();
+      if (!clean) return [];
+
+      // Auto-detect delimiter
+      let delim = delimiterPref;
+      if (delim === 'auto') {
+        const sampleLine = clean.split(/\r?\n/)[0] || '';
+        const counts = [
+          { d: ',', c: (sampleLine.match(/,/g) || []).length },
+          { d: ';', c: (sampleLine.match(/;/g) || []).length },
+          { d: '\t', c: (sampleLine.match(/\t/g) || []).length },
+        ];
+        counts.sort((a, b) => b.c - a.c);
+        delim = counts[0].c > 0 ? counts[0].d : ',';
+      } else if (delim === '\\t') {
+        delim = '\t';
+      }
+
+      const rows = [];
+      let row = [];
+      let cell = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < clean.length; i++) {
+        const ch = clean[i];
+        const next = clean[i + 1];
+        if (ch === '"') {
+          if (inQuotes && next === '"') {
+            cell += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === delim && !inQuotes) {
+          row.push(cell.trim());
+          cell = '';
+        } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+          if (ch === '\r' && next === '\n') i++;
+          row.push(cell.trim());
+          if (row.some(c => c !== '')) rows.push(row);
+          row = [];
+          cell = '';
+        } else {
+          cell += ch;
+        }
+      }
+      row.push(cell.trim());
+      if (row.some(c => c !== '')) rows.push(row);
+      return rows;
+    }
+
+    function extractTablesFromHtml(htmlString) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(htmlString, 'text/html');
+      const tables = [...doc.querySelectorAll('table')];
+      const extracted = [];
+
+      tables.forEach((tbl, idx) => {
+        const rows = [];
+        tbl.querySelectorAll('tr').forEach(tr => {
+          const cells = [...tr.querySelectorAll('th, td')].map(td =>
+            td.textContent.replace(/\s+/g, ' ').trim()
+          );
+          if (cells.length >= 2 && cells.some(c => c !== '')) {
+            rows.push(cells);
+          }
+        });
+        if (rows.length >= 1) {
+          // Try to find nearby heading or caption
+          const caption = tbl.querySelector('caption')?.textContent?.trim();
+          const title = caption || `جدول رقم ${idx + 1} (${rows.length} صف × ${rows[0].length} أعمدة)`;
+          extracted.push({ title, rows });
+        }
+      });
+
+      // Fallback: try to detect date inside the full HTML text
+      const bodyText = doc.body ? doc.body.textContent : '';
+      const dateMatch = normalizeDigits(bodyText).match(/(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+      if (dateMatch && !document.getElementById('forceGlobalSessionDate').checked) {
+        const detectedDate = `${dateMatch[1]}-${dateMatch[2].padStart(2, '0')}-${dateMatch[3].padStart(2, '0')}`;
+        document.getElementById('defaultImportDate').value = detectedDate;
+        document.getElementById('globalSessionDate').value = detectedDate;
+      }
+      return extracted;
+    }
+
+    function parsePastedText(text, mode = 'auto', chunkSize = 5) {
+      const clean = String(text || '').replace(/\uFEFF/g, '').trim();
+      if (!clean) return [];
+
+      const rawLines = clean.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (rawLines.length === 0) return [];
+
+      if (mode === 'lines') {
+        const size = Math.max(2, Math.min(20, parseInt(chunkSize, 10) || 5));
+        const rows = [];
+        for (let i = 0; i < rawLines.length; i += size) {
+          rows.push(rawLines.slice(i, i + size));
+        }
+        return rows;
+      }
+
+      if (mode === 'tab') {
+        return rawLines.map(l => l.split('\t').map(c => c.trim()));
+      }
+
+      if (mode === 'spaces') {
+        return rawLines.map(l => l.split(/\s{2,}/).map(c => c.trim()).filter(Boolean));
+      }
+
+      // Auto mode: detect best separator
+      const hasTabs = rawLines.some(l => l.includes('\t'));
+      if (hasTabs) {
+        return rawLines.map(l => l.split('\t').map(c => c.trim())).filter(r => r.length >= 2);
+      }
+
+      const multiSpaceRows = rawLines.map(l => l.split(/\s{2,}/).map(c => c.trim()).filter(Boolean));
+      if (multiSpaceRows.filter(r => r.length >= 3).length >= Math.max(1, Math.floor(rawLines.length * 0.5))) {
+        return multiSpaceRows.filter(r => r.length >= 2);
+      }
+
+      // Pipe or semicolon or comma table copied as plain text
+      if (rawLines.some(l => l.includes('|'))) {
+        return rawLines.map(l => l.split('|').map(c => c.trim()).filter(Boolean)).filter(r => r.length >= 2);
+      }
+      if (rawLines.some(l => l.includes(',') || l.includes(';'))) {
+        const csvRows = parseCsvText(clean, 'auto');
+        if (csvRows.some(r => r.length >= 3)) return csvRows;
+      }
+
+      // Single-space separated rows if consistent column count >= 3
+      const spaceRows = rawLines.map(l => l.split(/\s+/).map(c => c.trim()).filter(Boolean));
+      if (spaceRows.filter(r => r.length >= 3).length >= Math.max(1, Math.floor(rawLines.length * 0.7))) {
+        return spaceRows;
+      }
+
+      // Fallback: keep raw single lines so user can switch to multi-line mode
+      return rawLines.map(l => [l]);
+    }
+
+    function autoDetectMapping(headers) {
+      const norm = headers.map(h => normalizeDigits(h || '').toLowerCase().trim());
+      const findIdx = (patterns, exclude = []) => {
+        for (let i = 0; i < norm.length; i++) {
+          if (exclude.includes(i)) continue;
+          if (patterns.some(p => p.test(norm[i]))) return i;
+        }
+        return -1;
+      };
+
+      const used = [];
+      const symbol = findIdx([/symbol|ticker|code|stock|اسم|سهم|رمز|ورقة|شركة/]);
+      if (symbol >= 0) used.push(symbol);
+      const trades = findIdx([/trade|trans|deals?|count|عملي|صفق|عدد/], used);
+      if (trades >= 0) used.push(trades);
+      const value = findIdx([/value|turnover|amount|قيمة|نقد|تداول/], used);
+      if (value >= 0) used.push(value);
+      const volume = findIdx([/volume|qty|quantity|shares?|كمية|حجم|أسهم|اسهم/], used);
+      if (volume >= 0) used.push(volume);
+      const date = findIdx([/date|session|تاريخ|جلسة/], used);
+      if (date >= 0) used.push(date);
+      const close = findIdx([/close|price|last|إغلاق|اغلاق|سعر/], used);
+
+      return { symbol, trades, value, volume, date, close };
+    }
+
+    function openExtractionPreview(rawRows) {
+      if (!rawRows || rawRows.length === 0) {
+        showToast('لم يتم العثور على صفوف صالحة للاستخراج', 'error');
+        return;
+      }
+      state.activeRawRows = rawRows;
+      document.getElementById('extractionPreviewCard').classList.remove('hidden');
+      updateMappingDropdowns();
+      renderPreviewTable();
+      document.getElementById('extractionPreviewCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function updateMappingDropdowns() {
+      const hasHeader = document.getElementById('firstRowIsHeader').checked;
+      const maxCols = Math.max(...state.activeRawRows.map(r => r.length));
+      const headers = Array.from({ length: maxCols }, (_, i) => {
+        if (hasHeader && state.activeRawRows[0][i]) return state.activeRawRows[0][i];
+        return `عمود ${i + 1}`;
+      });
+
+      const opts = '<option value="-1">— غير محدد —</option>' +
+        headers.map((h, i) => `<option value="${i}">${escapeHtml(h)}</option>`).join('');
+
+      const ids = ['mapSymbol', 'mapTrades', 'mapValue', 'mapVolume', 'mapDate', 'mapClose'];
+      ids.forEach(id => { document.getElementById(id).innerHTML = opts; });
+
+      const detected = autoDetectMapping(headers);
+      document.getElementById('mapSymbol').value = String(detected.symbol);
+      document.getElementById('mapTrades').value = String(detected.trades);
+      document.getElementById('mapValue').value = String(detected.value);
+      document.getElementById('mapVolume').value = String(detected.volume);
+      document.getElementById('mapDate').value = String(detected.date);
+      document.getElementById('mapClose').value = String(detected.close);
+
+      const dataCount = hasHeader ? Math.max(0, state.activeRawRows.length - 1) : state.activeRawRows.length;
+      document.getElementById('previewStats').textContent = `تم استخراج ${dataCount} صف · ${maxCols} أعمدة — راجع ربط الأعمدة أدناه ثم اضغط استيراد.`;
+    }
+
+    function getMappedPreviewData() {
+      const hasHeader = document.getElementById('firstRowIsHeader').checked;
+      const rows = hasHeader ? state.activeRawRows.slice(1) : state.activeRawRows;
+      const forceDate = document.getElementById('forceGlobalSessionDate').checked;
+      const defaultDate = document.getElementById('globalSessionDate').value || document.getElementById('defaultImportDate').value || getTodayISO();
+
+      const iSym = parseInt(document.getElementById('mapSymbol').value, 10);
+      const iTrd = parseInt(document.getElementById('mapTrades').value, 10);
+      const iVal = parseInt(document.getElementById('mapValue').value, 10);
+      const iVol = parseInt(document.getElementById('mapVolume').value, 10);
+      const iDat = parseInt(document.getElementById('mapDate').value, 10);
+      const iCls = parseInt(document.getElementById('mapClose').value, 10);
+
+      const parsed = [];
+      for (const r of rows) {
+        const rawSym = iSym >= 0 ? String(r[iSym] || '').trim() : '';
+        const resolved = resolveSymbolAlias(rawSym);
+        const symbol = resolved.symbol;
+        const trades = iTrd >= 0 ? parseSmartNumber(r[iTrd]) : NaN;
+        const value = iVal >= 0 ? parseSmartNumber(r[iVal]) : NaN;
+        const volume = iVol >= 0 ? parseSmartNumber(r[iVol]) : NaN;
+        const date = forceDate ? defaultDate : (iDat >= 0 ? parseSmartDate(r[iDat], defaultDate) : defaultDate);
+        const close = iCls >= 0 ? parseSmartNumber(r[iCls]) : NaN;
+        const valid = Boolean(symbol) && Number.isFinite(trades) && Number.isFinite(value) && Number.isFinite(volume);
+        parsed.push({ date, symbol, originalSymbol: resolved.original, converted: resolved.converted, trades, value, volume, close: Number.isFinite(close) ? close : null, valid });
+      }
+      return parsed;
+    }
+
+    function renderPreviewTable() {
+      const mapped = getMappedPreviewData();
+      document.getElementById('previewTableHead').innerHTML = `
+        <tr>
+          <th class="py-2 px-2">الحالة</th>
+          <th class="py-2 px-2">التاريخ</th>
+          <th class="py-2 px-2">السهم</th>
+          <th class="py-2 px-2">العمليات</th>
+          <th class="py-2 px-2">القيمة النقدية</th>
+          <th class="py-2 px-2">كمية الأسهم</th>
+          <th class="py-2 px-2">الإغلاق</th>
+        </tr>
+      `;
+      const slice = mapped.slice(0, 50);
+      document.getElementById('previewTableBody').innerHTML = slice.map(item => `
+        <tr class="${item.valid ? '' : 'bg-rose-50/70 dark:bg-rose-900/20'}">
+          <td class="py-1.5 px-2">${item.valid ? '<span class="text-emerald-600 font-bold">صالح</span>' : '<span class="text-rose-600 font-bold">ناقص</span>'}</td>
+          <td class="py-1.5 px-2 tabular-nums">${escapeHtml(item.date)}</td>
+          <td class="py-1.5 px-2 font-bold">${escapeHtml(item.symbol || '—')}${item.converted ? ` <span class="inline-block mr-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300" title="تم التحويل من: ${escapeHtml(item.originalSymbol)}">← ${escapeHtml(item.originalSymbol)}</span>` : ''}</td>
+          <td class="py-1.5 px-2 tabular-nums">${Number.isFinite(item.trades) ? formatNum(item.trades) : '—'}</td>
+          <td class="py-1.5 px-2 tabular-nums">${Number.isFinite(item.value) ? formatNum(item.value) : '—'}</td>
+          <td class="py-1.5 px-2 tabular-nums">${Number.isFinite(item.volume) ? formatNum(item.volume) : '—'}</td>
+          <td class="py-1.5 px-2 tabular-nums">${item.close !== null ? item.close.toFixed(2) : '—'}</td>
+        </tr>
+      `).join('');
+    }
+
+    function commitImport(validRows, mode = 'replace') {
+      if (validRows.length === 0) {
+        showToast('لا توجد صفوف صالحة للاستيراد — تأكد من ربط الأعمدة المطلوبة', 'error');
+        return;
+      }
+      if (state.isDemo) {
+        // Keep demo unless user clears, or just mark no longer demo
+        state.isDemo = false;
+      }
+      let added = 0, updated = 0, skipped = 0;
+
+      for (const row of validRows) {
+        const existingIdx = state.records.findIndex(r => r.date === row.date && r.symbol.toLowerCase() === row.symbol.toLowerCase());
+        const newRec = {
+          id: 'r_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          date: row.date,
+          symbol: row.symbol,
+          trades: Math.round(row.trades),
+          value: row.value,
+          volume: Math.round(row.volume),
+          close: row.close,
+        };
+        if (existingIdx >= 0) {
+          if (mode === 'replace') {
+            newRec.id = state.records[existingIdx].id;
+            state.records[existingIdx] = newRec;
+            updated++;
+          } else if (mode === 'skip') {
+            skipped++;
+          } else {
+            state.records.push(newRec);
+            added++;
+          }
+        } else {
+          state.records.push(newRec);
+          added++;
+        }
+      }
+
+      saveState();
+      renderAll();
+      document.getElementById('extractionPreviewCard').classList.add('hidden');
+      showToast(`تم الحفظ: ${added} جديد · ${updated} محدث · ${skipped} متجاهل`, 'success');
+      switchTab('dashboard');
+    }
+
+    // ==================== EXPORT / BACKUP ====================
+    function downloadTextFile(filename, content, mime = 'text/csv;charset=utf-8;') {
+      try {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 2500);
+      } catch (e) {
+        showToast('تعذر تحميل الملف على هذا الجهاز — استخدم النسخ أو المشاركة', 'error');
+      }
+    }
+
+    function buildBackupPayloadString() {
+      return JSON.stringify({
+        version: 2,
+        savedAt: new Date().toISOString(),
+        currency: state.currency,
+        autoApplyAliases: state.autoApplyAliases,
+        aliases: state.aliases,
+        records: state.records,
+      });
+    }
+
+    function applyBackupJson(rawText) {
+      const parsed = JSON.parse(rawText);
+      if (Array.isArray(parsed)) {
+        state.records = parsed;
+      } else if (parsed && Array.isArray(parsed.records)) {
+        state.records = parsed.records;
+        if (Array.isArray(parsed.aliases)) state.aliases = parsed.aliases;
+        if (parsed.currency) state.currency = parsed.currency;
+        if (typeof parsed.autoApplyAliases === 'boolean') state.autoApplyAliases = parsed.autoApplyAliases;
+      } else {
+        throw new Error('Invalid JSON structure');
+      }
+      state.isDemo = false;
+      saveState();
+      renderAll();
+      return state.records.length;
+    }
+
+    async function copyTextSafely(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (e) {}
+      }
+      try {
+        const ta = document.getElementById('backupJsonTextarea');
+        ta.value = text;
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        return document.execCommand('copy');
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function exportCsv() {
+      const header = ['التاريخ', 'السهم', 'عدد العمليات', 'القيمة النقدية', 'كمية الأسهم', 'سعر الإغلاق', 'متوسط قيمة العملية', 'متوسط السعر VWAP'];
+      const lines = [header.join(',')];
+      const sorted = [...state.records].sort((a, b) => b.date.localeCompare(a.date));
+      for (const r of sorted) {
+        const avgTrd = r.trades > 0 ? (r.value / r.trades).toFixed(2) : '';
+        const vwap = r.volume > 0 ? (r.value / r.volume).toFixed(4) : '';
+        lines.push([
+          r.date,
+          `"${String(r.symbol).replace(/"/g, '""')}"`,
+          r.trades,
+          r.value,
+          r.volume,
+          r.close ?? '',
+          avgTrd,
+          vwap,
+        ].join(','));
+      }
+      downloadTextFile(`stock_sessions_${getTodayISO()}.csv`, '\uFEFF' + lines.join('\r\n'));
+      showToast('تم تصدير ملف CSV بنجاح (متوافق مع Excel العربي)', 'success');
+    }
+
+    // ==================== TABS & EVENTS ====================
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+      const panel = document.getElementById('tab-' + tabName);
+      if (panel) panel.classList.remove('hidden');
+      const btn = document.querySelector(`.nav-tab[data-tab="${tabName}"]`);
+      if (btn) btn.classList.add('active');
+      if (tabName === 'dashboard') renderDashboard();
+      if (tabName === 'compare') renderCompareTab();
+    }
+
+    function switchImportMode(mode) {
+      document.querySelectorAll('.import-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`import-${mode}-panel`).classList.remove('hidden');
+      document.querySelectorAll('.import-mode-btn').forEach(b => {
+        const active = b.getAttribute('data-import-mode') === mode;
+        b.className = active
+          ? 'import-mode-btn flex-1 min-w-[140px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 bg-indigo-600 text-white shadow-sm transition'
+          : 'import-mode-btn flex-1 min-w-[140px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition';
+      });
+      if (mode === 'manual') {
+        document.getElementById('extractionPreviewCard').classList.add('hidden');
+      }
+    }
+
+    function bindEvents() {
+      // Main tabs
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+      });
+      document.getElementById('goToImportBtn').addEventListener('click', () => switchTab('import'));
+      document.getElementById('emptyStartImportBtn').addEventListener('click', () => switchTab('import'));
+
+      // Theme toggle
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
+        saveState();
+        renderDashboard();
+        renderCompareTab();
+      });
+
+      // Currency & filters
+      document.getElementById('currencySelect').addEventListener('change', (e) => {
+        state.currency = e.target.value;
+        saveState();
+        renderAll();
+      });
+      document.getElementById('dashPeriodSelect').addEventListener('change', renderDashboard);
+      document.getElementById('dashStockFilter').addEventListener('change', renderDashboard);
+
+      // Metric switches
+      document.querySelectorAll('.top-metric-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.topMetric = btn.getAttribute('data-chart-metric');
+          document.querySelectorAll('.top-metric-btn').forEach(b => {
+            b.className = b === btn
+              ? 'top-metric-btn px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm'
+              : 'top-metric-btn px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300';
+          });
+          renderTopStocksChart(getDashboardFilteredRecords());
+        });
+      });
+
+      document.querySelectorAll('.trend-metric-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.trendMetric = btn.getAttribute('data-trend-metric');
+          document.querySelectorAll('.trend-metric-btn').forEach(b => {
+            b.className = b === btn
+              ? 'trend-metric-btn px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm'
+              : 'trend-metric-btn px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300';
+          });
+          renderTrendChart();
+        });
+      });
+
+      // Sessions table search / filter / sort
+      document.getElementById('tableSearch').addEventListener('input', renderSessionsTable);
+      document.getElementById('tableDateFilter').addEventListener('change', renderSessionsTable);
+      document.querySelectorAll('th[data-sort]').forEach(th => {
+        th.addEventListener('click', () => {
+          const key = th.getAttribute('data-sort');
+          if (state.sortKey === key) state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+          else { state.sortKey = key; state.sortDir = 'desc'; }
+          renderSessionsTable();
+        });
+      });
+
+      // Export / backup / restore / clear
+      document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
+      const backupModal = document.getElementById('backupModal');
+      const backupTextarea = document.getElementById('backupJsonTextarea');
+      const openBackupModal = () => {
+        const payload = buildBackupPayloadString();
+        backupTextarea.value = payload;
+        document.getElementById('backupMetaCount').textContent = `${state.records.length} سجل · ${state.aliases.length} قاعدة رمز`;
+        backupModal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      };
+      document.getElementById('backupJsonBtn').addEventListener('click', openBackupModal);
+      document.getElementById('closeBackupModal').addEventListener('click', () => backupModal.classList.add('hidden'));
+      document.getElementById('closeBackupModalFooter').addEventListener('click', () => backupModal.classList.add('hidden'));
+      backupModal.addEventListener('click', (e) => {
+        if (e.target.id === 'backupModal') backupModal.classList.add('hidden');
+      });
+      document.getElementById('copyBackupTextBtn').addEventListener('click', async () => {
+        const ok = await copyTextSafely(backupTextarea.value || buildBackupPayloadString());
+        if (ok) showToast('تم نسخ النسخة الاحتياطية! الصقها في الملاحظات أو واتساب لحفظها', 'success');
+        else showToast('اضغط داخل المربع ثم «تحديد الكل» ← «نسخ»', 'info');
+      });
+      document.getElementById('shareBackupBtn').addEventListener('click', async () => {
+        const text = backupTextarea.value || buildBackupPayloadString();
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: `نسخة احتياطية مرصد الأسهم (${getTodayISO()})`, text });
+            showToast('تم فتح قائمة المشاركة لحفظ النسخة', 'success');
+            return;
+          } catch (e) {
+            if (e && e.name === 'AbortError') return;
+          }
+        }
+        const ok = await copyTextSafely(text);
+        showToast(ok ? 'تم نسخ النص احتياطياً بدلاً من المشاركة' : 'المشاركة غير مدعومة — انسخ النص من المربع يدوياً', 'info');
+      });
+      document.getElementById('downloadBackupFileBtn').addEventListener('click', () => {
+        downloadTextFile(`stock_backup_${getTodayISO()}.json`, buildBackupPayloadString(), 'application/json');
+        showToast('تم بدء تحميل ملف النسخة الاحتياطية', 'success');
+      });
+      document.getElementById('restoreFromTextareaBtn').addEventListener('click', () => {
+        const raw = backupTextarea.value.trim();
+        if (!raw) {
+          showToast('الصق نص النسخة الاحتياطية داخل المربع أولاً', 'error');
+          return;
+        }
+        try {
+          const count = applyBackupJson(raw);
+          backupModal.classList.add('hidden');
+          showToast(`تمت استعادة ${count} سجل وقاموس الرموز بنجاح`, 'success');
+        } catch {
+          showToast('نص JSON غير صالح — تأكد من نسخ النص كاملاً', 'error');
+        }
+      });
+      document.getElementById('restoreJsonInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const count = applyBackupJson(reader.result);
+            showToast(`تمت استعادة ${count} سجل بنجاح`, 'success');
+          } catch {
+            showToast('ملف JSON غير صالح', 'error');
+          }
+        };
+        reader.readAsText(file, 'utf-8');
+        e.target.value = '';
+      });
+      document.getElementById('clearAllBtn').addEventListener('click', () => {
+        openConfirm('مسح جميع البيانات', 'هل أنت متأكد من مسح كل الجلسات المسجلة؟ يمكنك تصدير نسخة احتياطية قبل المسح.', () => {
+          state.records = [];
+          state.isDemo = false;
+          saveState();
+          renderAll();
+          showToast('تم مسح جميع السجلات', 'info');
+        });
+      });
+
+      // Import mode tabs
+      document.querySelectorAll('.import-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchImportMode(btn.getAttribute('data-import-mode')));
+      });
+
+      // Direct Website Copy-Paste events
+      const pasteInput = document.getElementById('pasteSourceInput');
+      const pasteModeSel = document.getElementById('pasteModeSelect');
+      const pasteChunkWrap = document.getElementById('pasteChunkWrap');
+      const pasteBadge = document.getElementById('pasteCaptureBadge');
+      const pasteBadgeText = document.getElementById('pasteCaptureText');
+      const pastePickerWrap = document.getElementById('pasteTablePickerWrap');
+      const pasteTableSel = document.getElementById('pasteTableSelect');
+
+      const showPasteBadge = (msg) => {
+        pasteBadgeText.textContent = msg;
+        pasteBadge.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      };
+
+      const runPasteExtraction = () => {
+        const mode = pasteModeSel.value;
+        const plain = pasteInput.value.trim();
+
+        // Try HTML clipboard tables first when in auto or html mode
+        if ((mode === 'auto' || mode === 'html') && state.lastPastedHtml) {
+          const tables = extractTablesFromHtml(state.lastPastedHtml);
+          if (tables.length > 0) {
+            state.pasteExtractedTables = tables;
+            pasteTableSel.innerHTML = tables.map((t, i) => `<option value="${i}">${escapeHtml(t.title)}</option>`).join('');
+            pastePickerWrap.classList.toggle('hidden', tables.length <= 1);
+            openExtractionPreview(tables[0].rows);
+            showPasteBadge(`تم استخراج ${tables.length} جدول من بنية HTML المنسوخة تلقائياً`);
+            showToast(`تم استخراج الجدول المنسوخ بنجاح (${tables[0].rows.length} صف)`, 'success');
+            return;
+          }
+          if (mode === 'html') {
+            showToast('لا يوجد جدول HTML صالح في الحافظة الملتقطة — جرّب «تلقائي ذكي»', 'error');
+            return;
+          }
+        }
+
+        // Also allow raw HTML pasted straight as plain text
+        if (mode === 'auto' && /<table[\s>]/i.test(plain)) {
+          const tables = extractTablesFromHtml(plain);
+          if (tables.length > 0) {
+            state.pasteExtractedTables = tables;
+            pasteTableSel.innerHTML = tables.map((t, i) => `<option value="${i}">${escapeHtml(t.title)}</option>`).join('');
+            pastePickerWrap.classList.toggle('hidden', tables.length <= 1);
+            openExtractionPreview(tables[0].rows);
+            showToast(`تم اكتشاف واستخراج ${tables.length} جدول من النص المنسوخ`, 'success');
+            return;
+          }
+        }
+
+        if (!plain) {
+          showToast('الصق بيانات من موقع أولاً (Ctrl+V)', 'error');
+          return;
+        }
+        pastePickerWrap.classList.add('hidden');
+        const chunkSize = document.getElementById('pasteChunkSize').value;
+        const rows = parsePastedText(plain, mode, chunkSize);
+        if (rows.length === 0 || (rows[0].length < 2 && mode !== 'lines')) {
+          showToast('تعذر تقسيم النص تلقائياً — جرّب تغيير طريقة الفصل إلى «أسطر متعددة لكل سهم»', 'error');
+          return;
+        }
+        openExtractionPreview(rows);
+        showToast(`تم استخراج ${rows.length} صف من النص المنسوخ`, 'success');
+      };
+
+      pasteModeSel.addEventListener('change', () => {
+        pasteChunkWrap.classList.toggle('hidden', pasteModeSel.value !== 'lines');
+      });
+
+      pasteInput.addEventListener('paste', (e) => {
+        const html = e.clipboardData ? e.clipboardData.getData('text/html') : '';
+        if (html && /<table[\s>]/i.test(html)) {
+          state.lastPastedHtml = html;
+          setTimeout(() => {
+            showPasteBadge('تم التقاط جدول HTML مباشرة من الموقع! جاري الاستخراج...');
+            runPasteExtraction();
+          }, 50);
+        } else {
+          state.lastPastedHtml = '';
+          setTimeout(() => {
+            if (pasteInput.value.trim()) {
+              showPasteBadge('تم التقاط نص منسوخ من الموقع — اضغط «تحليل واستخراج البيانات» أو تم التحليل تلقائياً.');
+              runPasteExtraction();
+            }
+          }, 50);
+        }
+      });
+
+      pasteTableSel.addEventListener('change', (e) => {
+        const idx = parseInt(e.target.value, 10);
+        if (state.pasteExtractedTables[idx]) openExtractionPreview(state.pasteExtractedTables[idx].rows);
+      });
+
+      document.getElementById('parsePasteBtn').addEventListener('click', runPasteExtraction);
+
+      document.getElementById('clearPasteBtn').addEventListener('click', () => {
+        pasteInput.value = '';
+        state.lastPastedHtml = '';
+        state.pasteExtractedTables = [];
+        pasteBadge.classList.add('hidden');
+        pastePickerWrap.classList.add('hidden');
+        document.getElementById('extractionPreviewCard').classList.add('hidden');
+      });
+
+      document.getElementById('loadSamplePasteBtn').addEventListener('click', () => {
+        state.lastPastedHtml = '';
+        pasteModeSel.value = 'auto';
+        pasteChunkWrap.classList.add('hidden');
+        pasteInput.value = [
+          'السهم\tعدد العمليات\tالقيمة النقدية\tكمية الأسهم\tالإغلاق',
+          'COMI\t4,280\t661,400,000\t7,510,000\t88.07',
+          'TMGH\t2,610\t374,900,000\t6,420,000\t58.40',
+          'SWDY\t1,950\t278,300,000\t3,410,000\t81.61',
+          'FWRY\t3,920\t298,100,000\t33,100,000\t9.01',
+        ].join('\n');
+        showPasteBadge('تم تحميل مثال نص منسوخ مباشرة من جدول موقع (مفصول بـ Tab)');
+        runPasteExtraction();
+      });
+
+      document.getElementById('readClipboardBtn').addEventListener('click', async () => {
+        if (!navigator.clipboard) {
+          showToast('المتصفح لا يدعم القراءة المباشرة — اضغط داخل المربع ثم Ctrl+V', 'info');
+          pasteInput.focus();
+          return;
+        }
+        try {
+          let gotHtml = '';
+          let gotText = '';
+          if (navigator.clipboard.read) {
+            const items = await navigator.clipboard.read();
+            for (const item of items) {
+              if (item.types.includes('text/html')) {
+                const blob = await item.getType('text/html');
+                gotHtml = await blob.text();
+              }
+              if (item.types.includes('text/plain')) {
+                const blob = await item.getType('text/plain');
+                gotText = await blob.text();
+              }
+            }
+          } else if (navigator.clipboard.readText) {
+            gotText = await navigator.clipboard.readText();
+          }
+          if (gotHtml && /<table[\s>]/i.test(gotHtml)) {
+            state.lastPastedHtml = gotHtml;
+          } else {
+            state.lastPastedHtml = '';
+          }
+          if (gotText) pasteInput.value = gotText;
+          if (gotHtml || gotText) {
+            runPasteExtraction();
+          } else {
+            showToast('الحافظة فارغة — انسخ الجدول من الموقع أولاً', 'info');
+          }
+        } catch {
+          showToast('اضغط داخل مربع اللصق ثم استخدم Ctrl+V مباشرة', 'info');
+          pasteInput.focus();
+        }
+      });
+
+      // HTML Extractor events
+      document.getElementById('loadSampleHtmlBtn').addEventListener('click', () => {
+        document.getElementById('htmlSourceInput').value = SAMPLE_HTML_SNIPPET;
+        showToast('تم تحميل مثال HTML — اضغط "تحليل واستخراج الجداول"', 'info');
+      });
+      document.getElementById('clearHtmlBtn').addEventListener('click', () => {
+        document.getElementById('htmlSourceInput').value = '';
+        document.getElementById('htmlTablePickerWrap').classList.add('hidden');
+        document.getElementById('extractionPreviewCard').classList.add('hidden');
+      });
+      document.getElementById('htmlFileInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          document.getElementById('htmlSourceInput').value = reader.result;
+          document.getElementById('parseHtmlBtn').click();
+        };
+        reader.readAsText(file, 'utf-8');
+        e.target.value = '';
+      });
+      document.getElementById('parseHtmlBtn').addEventListener('click', () => {
+        const html = document.getElementById('htmlSourceInput').value.trim();
+        if (!html) {
+          showToast('الصق كود HTML أو ارفع ملفاً أولاً', 'error');
+          return;
+        }
+        const tables = extractTablesFromHtml(html);
+        if (tables.length === 0) {
+          showToast('لم يتم العثور على أي جداول <table> داخل كود HTML', 'error');
+          return;
+        }
+        state.extractedTables = tables;
+        const pickerWrap = document.getElementById('htmlTablePickerWrap');
+        const sel = document.getElementById('htmlTableSelect');
+        sel.innerHTML = tables.map((t, i) => `<option value="${i}">${escapeHtml(t.title)}</option>`).join('');
+        pickerWrap.classList.toggle('hidden', tables.length <= 1);
+        openExtractionPreview(tables[0].rows);
+        showToast(`تم استخراج ${tables.length} جدول بنجاح`, 'success');
+      });
+      document.getElementById('htmlTableSelect').addEventListener('change', (e) => {
+        const idx = parseInt(e.target.value, 10);
+        if (state.extractedTables[idx]) openExtractionPreview(state.extractedTables[idx].rows);
+      });
+
+      // CSV Importer events
+      document.getElementById('downloadTemplateBtn').addEventListener('click', () => {
+        const tpl = '\uFEFFالتاريخ,السهم,عدد العمليات,القيمة النقدية,كمية الأسهم,سعر الإغلاق\r\n2026-12-17,COMI,4120,638500000,7320000,87.22\r\n2026-12-17,TMGH,2490,352100000,6110000,57.62\r\n';
+        downloadTextFile('stock_import_template.csv', tpl);
+        showToast('تم تحميل قالب CSV', 'success');
+      });
+      document.getElementById('loadSampleCsvBtn').addEventListener('click', () => {
+        document.getElementById('csvSourceInput').value =
+          'التاريخ,السهم,عدد العمليات,القيمة النقدية,كمية الأسهم,سعر الإغلاق\n2026-12-17,COMI,4120,638500000,7320000,87.22\n2026-12-17,TMGH,2490,352100000,6110000,57.62\n2026-12-17,SWDY,1870,264000000,3290000,80.24';
+        showToast('تم تحميل نص CSV تجريبي', 'info');
+      });
+      const csvInput = document.getElementById('csvFileInput');
+      const handleCsvFile = (file) => {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          document.getElementById('csvSourceInput').value = reader.result;
+          document.getElementById('parseCsvBtn').click();
+        };
+        reader.readAsText(file, 'utf-8');
+      };
+      csvInput.addEventListener('change', (e) => {
+        handleCsvFile(e.target.files[0]);
+        e.target.value = '';
+      });
+      const dropZone = document.getElementById('csvDropZone');
+      ['dragenter', 'dragover'].forEach(ev => dropZone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dropZone.classList.add('dragover');
+      }));
+      ['dragleave', 'drop'].forEach(ev => dropZone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+      }));
+      dropZone.addEventListener('drop', (e) => handleCsvFile(e.dataTransfer.files[0]));
+
+      document.getElementById('parseCsvBtn').addEventListener('click', () => {
+        const text = document.getElementById('csvSourceInput').value;
+        const delim = document.getElementById('csvDelimiterSelect').value;
+        const rows = parseCsvText(text, delim);
+        if (rows.length === 0) {
+          showToast('الرجاء رفع ملف CSV أو لصق البيانات أولاً', 'error');
+          return;
+        }
+        openExtractionPreview(rows);
+      });
+
+      // Column mapping live preview updates
+      ['mapSymbol', 'mapTrades', 'mapValue', 'mapVolume', 'mapDate', 'mapClose', 'defaultImportDate'].forEach(id => {
+        document.getElementById(id).addEventListener('change', renderPreviewTable);
+      });
+      document.getElementById('firstRowIsHeader').addEventListener('change', () => {
+        updateMappingDropdowns();
+        renderPreviewTable();
+      });
+      document.getElementById('cancelPreviewBtn').addEventListener('click', () => {
+        document.getElementById('extractionPreviewCard').classList.add('hidden');
+      });
+      document.getElementById('confirmImportBtn').addEventListener('click', () => {
+        const valid = getMappedPreviewData().filter(r => r.valid);
+        const mode = document.getElementById('duplicateMode').value;
+        commitImport(valid, mode);
+      });
+
+      // Manual single entry
+      document.getElementById('manualEntryForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const date = document.getElementById('manualDate').value || getTodayISO();
+        const symbol = resolveSymbolAlias(document.getElementById('manualSymbol').value.trim()).symbol;
+        const trades = parseFloat(document.getElementById('manualTrades').value);
+        const value = parseFloat(document.getElementById('manualValue').value);
+        const volume = parseFloat(document.getElementById('manualVolume').value);
+        const closeRaw = document.getElementById('manualClose').value;
+        const close = closeRaw !== '' ? parseFloat(closeRaw) : null;
+        if (!symbol || !Number.isFinite(trades) || !Number.isFinite(value) || !Number.isFinite(volume)) {
+          showToast('تأكد من إدخال جميع الحقول المطلوبة بشكل صحيح', 'error');
+          return;
+        }
+        commitImport([{ date, symbol, trades, value, volume, close }], 'replace');
+        e.target.reset();
+        document.getElementById('manualDate').value = getTodayISO();
+      });
+
+      // Compare selects
+      document.getElementById('compareDateA').addEventListener('change', renderCompareTab);
+      document.getElementById('compareDateB').addEventListener('change', renderCompareTab);
+
+      // Modals
+      // Alias Dictionary Modal events
+      document.getElementById('openAliasModalBtn').addEventListener('click', openAliasModal);
+      document.getElementById('previewAliasBtn').addEventListener('click', openAliasModal);
+      document.getElementById('closeAliasModal').addEventListener('click', () => {
+        document.getElementById('aliasModal').classList.add('hidden');
+      });
+      document.getElementById('aliasModal').addEventListener('click', (e) => {
+        if (e.target.id === 'aliasModal') document.getElementById('aliasModal').classList.add('hidden');
+      });
+      document.getElementById('autoApplyAliasToggle').addEventListener('change', (e) => {
+        state.autoApplyAliases = e.target.checked;
+        saveState();
+        if (!document.getElementById('extractionPreviewCard').classList.contains('hidden')) {
+          renderPreviewTable();
+        }
+      });
+      document.getElementById('addAliasForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fromVal = document.getElementById('aliasFromInput').value.trim();
+        const toVal = document.getElementById('aliasToInput').value.trim().toUpperCase();
+        if (!fromVal || !toVal) return;
+        const normNew = normalizeCompanyKey(fromVal);
+        const existingIdx = state.aliases.findIndex(a => normalizeCompanyKey(a.from) === normNew);
+        if (existingIdx >= 0) {
+          state.aliases[existingIdx] = { from: fromVal, to: toVal };
+        } else {
+          state.aliases.unshift({ from: fromVal, to: toVal });
+        }
+        saveState();
+        renderAliasTable();
+        e.target.reset();
+        if (!document.getElementById('extractionPreviewCard').classList.contains('hidden')) {
+          renderPreviewTable();
+        }
+        showToast(`تم حفظ القاعدة: ${fromVal} ← ${toVal}`, 'success');
+      });
+      document.getElementById('applyAliasesExistingBtn').addEventListener('click', () => {
+        if (state.records.length === 0) {
+          showToast('لا توجد سجلات حالية لتطبيق القاموس عليها', 'info');
+          return;
+        }
+        let changed = 0;
+        const prevAuto = state.autoApplyAliases;
+        state.autoApplyAliases = true;
+        state.records = state.records.map(r => {
+          const res = resolveSymbolAlias(r.symbol);
+          if (res.converted) {
+            changed++;
+            return { ...r, symbol: res.symbol };
+          }
+          return r;
+        });
+        state.autoApplyAliases = prevAuto;
+        if (changed > 0) {
+          saveState();
+          renderAll();
+          showToast(`تم تحويل اسم ${changed} سجل في البيانات الحالية`, 'success');
+        } else {
+          showToast('كل السجلات الحالية مطابقة للرموز بالفعل', 'info');
+        }
+      });
+
+      document.getElementById('closeStockModal').addEventListener('click', () => {
+        document.getElementById('stockModal').classList.add('hidden');
+      });
+      document.getElementById('stockModal').addEventListener('click', (e) => {
+        if (e.target.id === 'stockModal') document.getElementById('stockModal').classList.add('hidden');
+      });
+      document.getElementById('confirmCancelBtn').addEventListener('click', () => {
+        document.getElementById('confirmModal').classList.add('hidden');
+        state.pendingConfirmCallback = null;
+      });
+      document.getElementById('confirmOkBtn').addEventListener('click', () => {
+        document.getElementById('confirmModal').classList.add('hidden');
+        if (typeof state.pendingConfirmCallback === 'function') state.pendingConfirmCallback();
+        state.pendingConfirmCallback = null;
+      });
+    }
+
+    // ==================== INIT ====================
+    document.addEventListener('DOMContentLoaded', async () => {
+      attachPwaManifest();
+      requestPersistentStorage();
+      const todayIso = getTodayISO();
+      document.getElementById('globalSessionDate').value = todayIso;
+      document.getElementById('defaultImportDate').value = todayIso;
+      document.getElementById('manualDate').value = todayIso;
+
+      const syncSessionDate = (newDate) => {
+        if (!newDate) return;
+        document.getElementById('globalSessionDate').value = newDate;
+        document.getElementById('defaultImportDate').value = newDate;
+        document.getElementById('manualDate').value = newDate;
+        if (!document.getElementById('extractionPreviewCard').classList.contains('hidden')) {
+          renderPreviewTable();
+        }
+      };
+
+      document.getElementById('globalSessionDate').addEventListener('change', (e) => syncSessionDate(e.target.value));
+      document.getElementById('defaultImportDate').addEventListener('change', (e) => syncSessionDate(e.target.value));
+      document.getElementById('forceGlobalSessionDate').addEventListener('change', () => {
+        if (!document.getElementById('extractionPreviewCard').classList.contains('hidden')) {
+          renderPreviewTable();
+        }
+      });
+      document.querySelectorAll('.quick-date-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const offset = parseInt(btn.getAttribute('data-quick-date'), 10) || 0;
+          const d = new Date();
+          d.setDate(d.getDate() + offset);
+          const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          syncSessionDate(iso);
+          document.getElementById('forceGlobalSessionDate').checked = true;
+          showToast(`تم تحديد تاريخ الجلسة: ${iso}`, 'info');
+        });
+      });
+      loadState();
+      // Recover from IndexedDB if localStorage was cleared by mobile OS
+      if (state.records.length === 0) {
+        const idbState = await loadFromIdb();
+        if (idbState && Array.isArray(idbState.records) && !idbState.isDemo && idbState.records.length > 0) {
+          state.records = idbState.records;
+          if (Array.isArray(idbState.aliases)) state.aliases = idbState.aliases;
+          if (idbState.currency) state.currency = idbState.currency;
+          if (typeof idbState.autoApplyAliases === 'boolean') state.autoApplyAliases = idbState.autoApplyAliases;
+          updateSaveStatus('مستعاد تلقائياً');
+        }
+      }
+      bindEvents();
+      renderAll();
+
+      // Bind Google Sheets Sync Modal events
+      const syncModal = document.getElementById('syncModal');
+      const syncUrlInput = document.getElementById('syncScriptUrlInput');
+      const syncAutoToggle = document.getElementById('syncAutoEnabledToggle');
+      const syncMergeSel = document.getElementById('syncMergeMode');
+
+      const openSyncModal = () => {
+        syncUrlInput.value = state.sync.url || '';
+        syncAutoToggle.checked = Boolean(state.sync.enabled);
+        syncMergeSel.value = state.sync.mergeMode || 'merge';
+        if (state.sync.url && state.sync.lastSyncedAt) {
+          setSyncUiStatus(`آخر مزامنة ناجحة: ${state.sync.lastSyncedAt}`, 'ok');
+        } else if (state.sync.url) {
+          setSyncUiStatus('الرابط محفوظ — اضغط «رفع الآن» أو «سحب الآن»', 'neutral');
+        }
+        syncModal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      };
+
+      document.getElementById('openSyncModalBtn').addEventListener('click', openSyncModal);
+      document.getElementById('closeSyncModal').addEventListener('click', () => syncModal.classList.add('hidden'));
+      syncModal.addEventListener('click', (e) => {
+        if (e.target.id === 'syncModal') syncModal.classList.add('hidden');
+      });
+
+      document.getElementById('copyAppsScriptBtn').addEventListener('click', async () => {
+        let copied = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try { await navigator.clipboard.writeText(APPS_SCRIPT_CODE); copied = true; } catch (e) {}
+        }
+        if (!copied) {
+          const temp = document.createElement('textarea');
+          temp.value = APPS_SCRIPT_CODE;
+          document.body.appendChild(temp);
+          temp.select();
+          try { copied = document.execCommand('copy'); } catch (e) {}
+          document.body.removeChild(temp);
+        }
+        showToast(copied ? 'تم نسخ كود Google Apps Script الجاهز!' : 'تعذر النسخ التلقائي', copied ? 'success' : 'error');
+      });
+
+      document.getElementById('saveSyncSettingsBtn').addEventListener('click', async () => {
+        const url = syncUrlInput.value.trim();
+        if (!url || !url.startsWith('https://')) {
+          showToast('أدخل رابط https:// صحيح لتطبيق الويب من Apps Script', 'error');
+          return;
+        }
+        state.sync.url = url;
+        state.sync.enabled = syncAutoToggle.checked;
+        state.sync.mergeMode = syncMergeSel.value;
+        saveState(true);
+        setSyncUiStatus('جاري اختبار الاتصال بـ Google Sheets...', 'busy');
+        try {
+          const sep = url.includes('?') ? '&' : '?';
+          const res = await fetch(`${url}${sep}action=ping&t=${Date.now()}`);
+          const data = await res.json();
+          if (data && data.ok) {
+            setSyncUiStatus('متصل بنجاح! يمكنك الآن الرفع والسحب والمزامنة التلقائية', 'ok');
+            showToast('تم الاتصال بجدول Google Sheets بنجاح!', 'success');
+          } else {
+            throw new Error();
+          }
+        } catch (e) {
+          setSyncUiStatus('فشل الاختبار — تأكد من نشر Apps Script بصلاحية Anyone', 'error');
+          showToast('فشل اختبار الاتصال بالرابط', 'error');
+        }
+      });
+
+      syncAutoToggle.addEventListener('change', (e) => {
+        state.sync.enabled = e.target.checked;
+        saveState(true);
+      });
+      syncMergeSel.addEventListener('change', (e) => {
+        state.sync.mergeMode = e.target.value;
+        saveState(true);
+      });
+
+      document.getElementById('syncPushNowBtn').addEventListener('click', () => {
+        state.sync.url = syncUrlInput.value.trim();
+        state.sync.enabled = syncAutoToggle.checked;
+        state.sync.mergeMode = syncMergeSel.value;
+        pushToGoogleSheets(false);
+      });
+      document.getElementById('syncPullNowBtn').addEventListener('click', () => {
+        state.sync.url = syncUrlInput.value.trim();
+        state.sync.enabled = syncAutoToggle.checked;
+        state.sync.mergeMode = syncMergeSel.value;
+        pullFromGoogleSheets(false);
+      });
+
+      if (state.sync.enabled && state.sync.url) {
+        pullFromGoogleSheets(true);
+      }
+
+      // Bind Android Install Modal events
+      const installModal = document.getElementById('installModal');
+      document.getElementById('openInstallModalBtn').addEventListener('click', () => {
+        installModal.classList.remove('hidden');
+        document.getElementById('installStorageInfo').textContent =
+          `عدد الجلسات/السجلات المحفوظة حالياً: ${state.records.length} سجل · جميع التغييرات تُحفظ تلقائياً في LocalStorage و IndexedDB ولن تُفقد عند إغلاق التطبيق.`;
+        if (window.lucide) lucide.createIcons();
+      });
+      document.getElementById('closeInstallModal').addEventListener('click', () => installModal.classList.add('hidden'));
+      document.getElementById('closeInstallModalFooter').addEventListener('click', () => installModal.classList.add('hidden'));
+      installModal.addEventListener('click', (e) => {
+        if (e.target.id === 'installModal') installModal.classList.add('hidden');
+      });
+      document.getElementById('forceSaveNowBtn').addEventListener('click', () => {
+        saveState();
+        showToast(`تم حفظ ${state.records.length} سجل وإعداداتك بنجاح`, 'success');
+      });
+
+      // Guarantee flush before app closes or goes to background on Android
+      window.addEventListener('pagehide', () => saveState(true));
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') saveState(true);
+      });
+    });
+  </script>
+</body>
+</html>
