@@ -549,15 +549,18 @@
           </div>
           <div>
             <label class="block text-xs font-bold mb-1">عدد العمليات المنفذة *</label>
-            <input id="manualTrades" type="number" min="0" step="1" required placeholder="مثال: 2450" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="manualTrades" type="text" inputmode="numeric" required placeholder="مثال: 2,450"
+ class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div>
             <label class="block text-xs font-bold mb-1">القيمة النقدية المتداولة *</label>
-            <input id="manualValue" type="number" min="0" step="any" required placeholder="مثال: 350000000" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="manualValue" type="text" inputmode="decimal" required placeholder="مثال: 350,000,000"
+ class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div>
             <label class="block text-xs font-bold mb-1">كمية الأسهم المتداولة *</label>
-            <input id="manualVolume" type="number" min="0" step="1" required placeholder="مثال: 4200000" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="manualVolume" type="text" inputmode="numeric" required placeholder="مثال: 4,200,000"
+ class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div>
             <label class="block text-xs font-bold mb-1">سعر الإغلاق (اختياري)</label>
@@ -3057,15 +3060,32 @@ const dates = Object.keys(byDate).sort((a, b) => parseLooseDate(a) - parseLooseD
         const mode = document.getElementById('duplicateMode').value;
         commitImport(valid, mode);
       });
+// تحويل رمز السهم لحروف كبيرة تلقائياً
+document.getElementById('manualSymbol').addEventListener('input', (e) => {
+  const pos = e.target.selectionStart;
+  e.target.value = e.target.value.toUpperCase();
+  if (pos !== null) e.target.setSelectionRange(pos, pos);
+});
+
+// إضافة فواصل الآلاف والملايين أثناء الكتابة
+['manualTrades', 'manualValue', 'manualVolume'].forEach((id) => {
+  document.getElementById(id).addEventListener('input', (e) => {
+    const raw = normalizeDigits(e.target.value).replace(/[^\d.]/g, '');
+    if (!raw) { e.target.value = ''; return; }
+    const parts = raw.split('.');
+    const intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    e.target.value = parts.length > 1 ? `${intPart}.${parts.slice(1).join('')}` : intPart;
+  });
+});
 
       // Manual single entry
       document.getElementById('manualEntryForm').addEventListener('submit', (e) => {
         e.preventDefault();
         const date = document.getElementById('manualDate').value || getTodayISO();
         const symbol = resolveSymbolAlias(document.getElementById('manualSymbol').value.trim()).symbol;
-        const trades = parseFloat(document.getElementById('manualTrades').value);
-        const value = parseFloat(document.getElementById('manualValue').value);
-        const volume = parseFloat(document.getElementById('manualVolume').value);
+        const trades = parseSmartNumber(document.getElementById('manualTrades').value);
+const value = parseSmartNumber(document.getElementById('manualValue').value);
+const volume = parseSmartNumber(document.getElementById('manualVolume').value);
         const closeRaw = document.getElementById('manualClose').value;
         const close = closeRaw !== '' ? parseFloat(closeRaw) : null;
         if (!symbol || !Number.isFinite(trades) || !Number.isFinite(value) || !Number.isFinite(volume)) {
