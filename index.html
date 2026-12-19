@@ -1896,7 +1896,14 @@ function jsonOut(obj) {
         if (stock !== 'ALL' && r.symbol !== stock) continue;
         byDate[r.date] = (byDate[r.date] || 0) + r[metric];
       }
-      const dates = Object.keys(byDate).sort();
+      const parseLooseDate = (s) => {
+  const t = Date.parse(s);
+  if (!Number.isNaN(t)) return t;
+  const t2 = Date.parse(`${s} ${new Date().getFullYear()}`);
+  return Number.isNaN(t2) ? 0 : t2;
+};
+const dates = Object.keys(byDate).sort((a, b) => parseLooseDate(a) - parseLooseDate(b));
+
       const { text, grid } = getChartColors();
       const ctx = document.getElementById('trendChart').getContext('2d');
       if (charts.trend) charts.trend.destroy();
