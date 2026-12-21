@@ -336,6 +336,52 @@
         </div>
       </div>
 
+      <!-- Daily Briefing: Top Accumulation vs Top Distribution (with exact reasons) -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-emerald-200 dark:border-emerald-900/70 p-4 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+              <i data-lucide="trending-up" class="w-4 h-4"></i>
+              أبرز إشارات التجميع / السيولة الداخلة (آخر جلسة)
+            </h2>
+          </div>
+          <div id="briefingAccumGrid" class="space-y-2 text-xs"></div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-rose-200 dark:border-rose-900/70 p-4 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
+              <i data-lucide="trending-down" class="w-4 h-4"></i>
+              أبرز إشارات التصريف / السيولة الخارجة (آخر جلسة)
+            </h2>
+          </div>
+          <div id="briefingDistGrid" class="space-y-2 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- Hidden Divergence Radar (Price/VWAP vs CMF) -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-2.5">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h2 class="text-sm font-extrabold flex items-center gap-1.5">
+            <i data-lucide="radar" class="w-4 h-4 text-purple-500"></i>
+            رادار الانحراف الخفي (VWAP مقابل CMF لآخر 3–5 جلسات)
+          </h2>
+          <span class="text-[11px] text-slate-500">يرصد التجميع الصامت أو التصريف الخفي</span>
+        </div>
+        <div id="divergenceRadarGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+      </div>
+
+      <!-- Liquidity Heatmap -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-2.5">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h2 class="text-sm font-extrabold flex items-center gap-1.5">
+            <i data-lucide="layout-grid" class="w-4 h-4 text-indigo-500"></i>
+            خريطة حرارة السيولة (آخر جلسة)
+          </h2>
+          <span class="text-[11px] text-slate-500">الأخضر: سيولة داخلة/صعود · الأحمر: سيولة خارجة/هبوط · حجم المربع ≈ حصة السوق</span>
+        </div>
+        <div id="liquidityHeatmapGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2"></div>
+      </div>
+
       <!-- Unusual Activity Alerts + Quick Summary -->
       <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
         <div class="flex items-center justify-between mb-3">
@@ -373,6 +419,10 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
+            <button id="openBulkOhlcBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 transition">
+              <i data-lucide="table-properties" class="w-3.5 h-3.5"></i>
+              تحديث OHLC جماعي
+            </button>
             <button id="backupJsonBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">
               <i data-lucide="save" class="w-3.5 h-3.5"></i>
               نسخ احتياطي JSON
@@ -637,6 +687,10 @@
           <div>
             <label class="block text-xs font-bold mb-1">أدنى سعر Low (اختياري)</label>
             <input id="manualLow" type="text" inputmode="decimal" placeholder="مثال: 81.90" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="sm:col-span-2 lg:col-span-3">
+            <label class="block text-xs font-bold mb-1">ملاحظة المتداول على الجلسة (اختياري)</label>
+            <input id="manualNote" type="text" placeholder="مثال: مقاومة قوية عند 11.80 أو صفقة تطبيق آخر الجلسة..." class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div class="sm:col-span-2 lg:col-span-3 flex items-center gap-2 pt-1">
             <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
@@ -1200,6 +1254,10 @@
           <label class="block text-xs font-bold mb-1">أدنى سعر Low (اختياري)</label>
           <input id="editSessionLow" type="text" inputmode="decimal" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 tabular-nums" />
         </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-bold mb-1">ملاحظة المتداول (اختياري)</label>
+          <input id="editSessionNote" type="text" placeholder="اكتب ملاحظتك حول هذه الجلسة..." class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs sm:text-sm" />
+        </div>
         <div class="sm:col-span-2 flex items-center justify-end gap-2 pt-2">
           <button id="cancelEditSessionBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700">إلغاء</button>
           <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white">
@@ -1208,6 +1266,53 @@
           </button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Bulk OHLC Updater Modal -->
+  <div id="bulkOhlcModal" class="hidden fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-2xl max-h-[90dvh] overflow-y-auto p-5 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-base font-extrabold flex items-center gap-2">
+            <i data-lucide="table-properties" class="w-5 h-5 text-indigo-500"></i>
+            تحديث أسعار OHLC الجماعي لجلسة واحدة
+          </h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">الصق جدول الأسعار (الرمز، الفتح، الأعلى، الأدنى، الإغلاق) وسيتم دمجه في سجلات اليوم المحدد دون المساس بالقيمة والكمية والعمليات.</p>
+        </div>
+        <button id="closeBulkOhlcModal" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <label class="font-bold text-slate-600 dark:text-slate-300">اختر تاريخ الجلسة:</label>
+        <select id="bulkOhlcDateSelect" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 font-bold"></select>
+        <span class="text-[11px] text-slate-400">الترتيب: الرمز | الفتح | الأعلى | الأدنى | الإغلاق (Tab أو فاصلة أو مسافات)</span>
+      </div>
+      <textarea id="bulkOhlcInput" rows="7" dir="ltr" placeholder="COMI	82.50	84.10	81.90	83.40&#10;ETRS	11.40	11.75	11.20	11.55&#10;LSCW	30.50	32.40	30.10	31.90" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-3 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+      <div class="flex items-center justify-end gap-2">
+        <button id="cancelBulkOhlcBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700">إلغاء</button>
+        <button id="applyBulkOhlcBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white">
+          <i data-lucide="check" class="w-4 h-4"></i>
+          دمج وتحديث أسعار الجلسة
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Signal Reason Details Modal -->
+  <div id="reasonModal" class="hidden fixed inset-0 z-[65] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-md p-5 space-y-3">
+      <div class="flex items-start justify-between gap-2">
+        <h3 id="reasonModalTitle" class="text-sm sm:text-base font-extrabold flex items-center gap-1.5"></h3>
+        <button id="closeReasonModal" type="button" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="reasonModalBody" class="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed space-y-2"></div>
+      <div class="flex justify-end pt-1">
+        <button id="closeReasonModalFooter" type="button" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800">فهمت</button>
+      </div>
     </div>
   </div>
 
@@ -1491,7 +1596,7 @@
 
   var records = [];
   if (sessionsSheet && sessionsSheet.getLastRow() > 1) {
-    var numCols = Math.max(7, Math.min(12, sessionsSheet.getLastColumn()));
+    var numCols = Math.max(7, Math.min(13, sessionsSheet.getLastColumn()));
     var rows = sessionsSheet.getRange(2, 1, sessionsSheet.getLastRow() - 1, numCols).getValues();
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i];
@@ -1506,7 +1611,8 @@
         close: (r[6] === '' || r[6] === null || r[6] === undefined) ? null : Number(r[6]),
         open: (r[9] === '' || r[9] === null || r[9] === undefined) ? null : Number(r[9]),
         high: (r[10] === '' || r[10] === null || r[10] === undefined) ? null : Number(r[10]),
-        low: (r[11] === '' || r[11] === null || r[11] === undefined) ? null : Number(r[11])
+        low: (r[11] === '' || r[11] === null || r[11] === undefined) ? null : Number(r[11]),
+        note: r[12] ? String(r[12]) : ''
       });
     }
   }
@@ -1545,7 +1651,7 @@ function doPost(e) {
 
   var sessionsSheet = ss.getSheetByName('Sessions') || ss.insertSheet('Sessions');
   sessionsSheet.clear();
-  sessionsSheet.appendRow(['id', 'date', 'symbol', 'trades', 'value', 'volume', 'close', 'avgTradeValue', 'vwap', 'open', 'high', 'low']);
+  sessionsSheet.appendRow(['id', 'date', 'symbol', 'trades', 'value', 'volume', 'close', 'avgTradeValue', 'vwap', 'open', 'high', 'low', 'note']);
   var records = Array.isArray(body.records) ? body.records : [];
   if (records.length > 0) {
     var vals = records.map(function(r) {
@@ -1564,10 +1670,11 @@ function doPost(e) {
         vol > 0 ? Math.round((val / vol) * 10000) / 10000 : '',
         (r.open === null || r.open === undefined) ? '' : Number(r.open),
         (r.high === null || r.high === undefined) ? '' : Number(r.high),
-        (r.low === null || r.low === undefined) ? '' : Number(r.low)
+        (r.low === null || r.low === undefined) ? '' : Number(r.low),
+        String(r.note || '')
       ];
     });
-    sessionsSheet.getRange(2, 1, vals.length, 12).setValues(vals);
+    sessionsSheet.getRange(2, 1, vals.length, 13).setValues(vals);
   }
 
   var aliasesSheet = ss.getSheetByName('Aliases') || ss.insertSheet('Aliases');
@@ -2035,6 +2142,7 @@ function jsonOut(obj) {
         let tradesRatio = NaN;
         let flowSignal = 'normal'; // 'big' | 'retail' | 'normal'
         let vsaSignal = ''; // 'absorb' | 'inflow' | 'outflow' | ''
+        let signalReasons = [];
 
         if (recentHist.length > 0) {
           // Use Median to resist skew from single block-trade sessions
@@ -2048,16 +2156,24 @@ function jsonOut(obj) {
 
           if (Number.isFinite(avgTradeRatio) && avgTradeRatio >= 1.5 && (rvolRatio >= 1.2 || (Number.isFinite(tradesChangePct) && tradesChangePct < 0 && valueChangePct > 0))) {
             flowSignal = 'big';
+            const extra = (Number.isFinite(tradesChangePct) && tradesChangePct < 0 && Number.isFinite(valueChangePct) && valueChangePct > 0)
+              ? `مع ارتفاع القيمة ${valueChangePct.toFixed(1)}% وانخفاض عدد العمليات ${tradesChangePct.toFixed(1)}%`
+              : `مع سيولة نسبية ${rvolRatio.toFixed(2)}x الوسيط المعتاد`;
+            signalReasons.push(`صفقات كبرى: متوسط العملية (${formatMoney(avgTradeValue, true)}) ارتفع إلى ${avgTradeRatio.toFixed(2)}x الوسيط المعتاد ${extra}.`);
           } else if (Number.isFinite(tradesRatio) && tradesRatio >= 1.4 && Number.isFinite(avgTradeRatio) && avgTradeRatio <= 0.85) {
             flowSignal = 'retail';
+            signalReasons.push(`نشاط أفراد: عدد العمليات قفز إلى ${tradesRatio.toFixed(2)}x الوسيط بينما انخفض متوسط العملية إلى ${avgTradeRatio.toFixed(2)}x المعتاد (صفقات صغيرة متكررة).`);
           }
 
           if (Number.isFinite(rvolRatio) && rvolRatio >= 1.5 && Number.isFinite(rangePct) && rangePct <= 2.5) {
             vsaSignal = 'absorb';
+            signalReasons.push(`تدوير / امتصاص: سيولة مرتفعة جداً (${rvolRatio.toFixed(2)}x الوسيط) محصورة داخل مدى سعري ضيق (${rangePct.toFixed(2)}%) — علامة تبادل كميات ضخمة أو امتصاص عرض/طلب.`);
           } else if (Number.isFinite(clv) && clv >= 0.45 && Number.isFinite(rvolRatio) && rvolRatio >= 1.25) {
             vsaSignal = 'inflow';
+            signalReasons.push(`تقدير سيولة داخلة (تجميع): أغلق السهم قريباً من أعلى سعر للجلسة (CLV = +${clv.toFixed(2)}) مع سيولة نسبية ${rvolRatio.toFixed(2)}x الوسيط.`);
           } else if (Number.isFinite(clv) && clv <= -0.45 && Number.isFinite(rvolRatio) && rvolRatio >= 1.25) {
             vsaSignal = 'outflow';
+            signalReasons.push(`تقدير سيولة خارجة (تصريف): أغلق السهم قريباً من أدنى سعر للجلسة (CLV = ${clv.toFixed(2)}) مع سيولة نسبية ${rvolRatio.toFixed(2)}x الوسيط.`);
           }
         }
 
@@ -2077,6 +2193,7 @@ function jsonOut(obj) {
           avgTradeRatio,
           flowSignal,
           vsaSignal,
+          signalReasons,
         });
         hist.push(r);
         historyBySymbol[key] = hist;
@@ -2187,6 +2304,9 @@ function jsonOut(obj) {
 
       renderTopStocksChart(filtered);
       renderTrendChart();
+      renderDailyBriefing();
+      renderDivergenceRadar();
+      renderLiquidityHeatmap();
       renderAnomalies();
     }
 
@@ -2315,6 +2435,171 @@ function jsonOut(obj) {
       });
     }
 
+    function openReasonModal(title, reasonsArr, noteText = '') {
+      document.getElementById('reasonModalTitle').textContent = title;
+      const body = document.getElementById('reasonModalBody');
+      const items = (reasonsArr || []).map(x => `<div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">• ${escapeHtml(x)}</div>`).join('');
+      const noteHtml = noteText ? `<div class="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800"><strong>ملاحظتك على الجلسة:</strong> ${escapeHtml(noteText)}</div>` : '';
+      body.innerHTML = (items || '<div class="text-slate-500">لا توجد إشارات غير طبيعية مسجلة لهذه الجلسة.</div>') + noteHtml;
+      document.getElementById('reasonModal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderDailyBriefing() {
+      const accumBox = document.getElementById('briefingAccumGrid');
+      const distBox = document.getElementById('briefingDistGrid');
+      if (!accumBox || !distBox) return;
+      const dates = getUniqueDatesDesc();
+      if (dates.length === 0) {
+        accumBox.innerHTML = '<div class="text-slate-400 py-2">أضف جلسات لعرض ملخص الإغلاق.</div>';
+        distBox.innerHTML = '<div class="text-slate-400 py-2">أضف جلسات لعرض ملخص الإغلاق.</div>';
+        return;
+      }
+      const latestDate = dates[0];
+      const latestRows = getEnrichedRecords().filter(r => r.date === latestDate);
+
+      const scoreAccum = (r) => {
+        let s = 0;
+        if (r.vsaSignal === 'inflow') s += 4;
+        if (r.flowSignal === 'big' && (!Number.isFinite(r.clv) || r.clv >= 0)) s += 3;
+        if (Number.isFinite(r.clv) && r.clv > 0) s += r.clv * 3;
+        if (Number.isFinite(r.rvolRatio) && r.rvolRatio >= 1.3) s += 1.5;
+        return s;
+      };
+      const scoreDist = (r) => {
+        let s = 0;
+        if (r.vsaSignal === 'outflow') s += 4;
+        if (Number.isFinite(r.clv) && r.clv < 0) s += Math.abs(r.clv) * 3;
+        if (Number.isFinite(r.closeVsVwapPct) && r.closeVsVwapPct < -0.5) s += 1.5;
+        if (Number.isFinite(r.rvolRatio) && r.rvolRatio >= 1.3 && Number.isFinite(r.clv) && r.clv < 0) s += 1.5;
+        return s;
+      };
+
+      const topAcc = latestRows.map(r => ({ r, s: scoreAccum(r) })).filter(x => x.s >= 1.5).sort((a, b) => b.s - a.s).slice(0, 3);
+      const topDis = latestRows.map(r => ({ r, s: scoreDist(r) })).filter(x => x.s >= 1.5).sort((a, b) => b.s - a.s).slice(0, 3);
+
+      const renderCard = (item, tone) => {
+        const r = item.r;
+        const reason = (r.signalReasons && r.signalReasons[0])
+          ? r.signalReasons[0]
+          : (Number.isFinite(r.clv) ? `CLV = ${r.clv >= 0 ? '+' : ''}${r.clv.toFixed(2)} · السيولة النسبية: ${Number.isFinite(r.rvolRatio) ? r.rvolRatio.toFixed(2) + 'x' : '—'}` : `متوسط العملية: ${formatMoney(r.avgTradeValue, true)} · القيمة: ${formatMoney(r.value, true)}`);
+        const cls = tone === 'acc'
+          ? 'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20'
+          : 'border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20';
+        return `
+          <div class="p-2.5 rounded-xl border ${cls} cursor-pointer hover:shadow-sm transition" data-open-stock="${escapeHtml(r.symbol)}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-extrabold text-sm">${escapeHtml(r.symbol)}</span>
+              <span class="text-[11px] font-bold tabular-nums">${formatMoney(r.value, true)}${Number.isFinite(r.rvolRatio) ? ` · ${r.rvolRatio.toFixed(2)}x` : ''}</span>
+            </div>
+            <p class="text-[11px] text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">${escapeHtml(reason)}</p>
+          </div>`;
+      };
+
+      accumBox.innerHTML = topAcc.length ? topAcc.map(x => renderCard(x, 'acc')).join('') : '<div class="text-slate-400 py-2">لا توجد إشارات تجميع واضحة في آخر جلسة (أضف OHLC لزيادة الدقة).</div>';
+      distBox.innerHTML = topDis.length ? topDis.map(x => renderCard(x, 'dis')).join('') : '<div class="text-slate-400 py-2">لا توجد إشارات تصريف واضحة في آخر جلسة.</div>';
+      [accumBox, distBox].forEach(box => box.querySelectorAll('[data-open-stock]').forEach(el => {
+        el.addEventListener('click', () => openStockModal(el.getAttribute('data-open-stock')));
+      }));
+    }
+
+    function renderDivergenceRadar() {
+      const box = document.getElementById('divergenceRadarGrid');
+      if (!box) return;
+      const symbols = getUniqueSymbols();
+      const hits = [];
+
+      for (const sym of symbols) {
+        const key = normalizeSymKey(sym);
+        const hist = state.records
+          .filter(r => normalizeSymKey(r.symbol) === key)
+          .sort((a, b) => parseLooseDateMs(a.date) - parseLooseDateMs(b.date))
+          .slice(-5);
+        if (hist.length < 3) continue;
+        const first = hist[0], last = hist[hist.length - 1];
+        const vwapFirst = first.volume > 0 ? first.value / first.volume : NaN;
+        const vwapLast = last.volume > 0 ? last.value / last.volume : NaN;
+        if (!Number.isFinite(vwapFirst) || !Number.isFinite(vwapLast) || vwapFirst <= 0) continue;
+        const vwapChgPct = ((vwapLast - vwapFirst) / vwapFirst) * 100;
+
+        const clvItems = hist.map(r => ({ mf: calcClv(r) * r.value, val: r.value })).filter(x => Number.isFinite(x.mf));
+        if (clvItems.length < 2) continue;
+        const denom = clvItems.reduce((s, x) => s + x.val, 0);
+        const cmf = denom > 0 ? clvItems.reduce((s, x) => s + x.mf, 0) / denom : NaN;
+        if (!Number.isFinite(cmf)) continue;
+
+        if (vwapChgPct <= 1.0 && cmf >= 0.15) {
+          hits.push({
+            sym: key, type: 'bull', vwapChgPct, cmf, days: hist.length,
+            reason: `تجميع خفي: VWAP تحرك ${vwapChgPct >= 0 ? '+' : ''}${vwapChgPct.toFixed(1)}% فقط خلال ${hist.length} جلسات بينما تدفق السيولة التقديري CMF = +${(cmf * 100).toFixed(1)}%.`
+          });
+        } else if (vwapChgPct >= 1.5 && cmf <= -0.15) {
+          hits.push({
+            sym: key, type: 'bear', vwapChgPct, cmf, days: hist.length,
+            reason: `تصريف خفي: VWAP صعد +${vwapChgPct.toFixed(1)}% خلال ${hist.length} جلسات بينما تدفق السيولة التقديري CMF = ${(cmf * 100).toFixed(1)}%.`
+          });
+        }
+      }
+
+      if (!hits.length) {
+        box.innerHTML = '<div class="col-span-full text-xs text-slate-400 py-2">لا توجد حالات انحراف خفي حالياً (يحتاج السهم 3 جلسات على الأقل مع بيانات OHLC).</div>';
+        return;
+      }
+
+      box.innerHTML = hits.map(h => `
+        <div class="p-3 rounded-xl border cursor-pointer hover:shadow-sm transition ${h.type === 'bull' ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/20' : 'border-rose-300 dark:border-rose-800 bg-rose-50/50 dark:bg-rose-950/20'}" data-open-stock="${escapeHtml(h.sym)}">
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-extrabold text-sm">${escapeHtml(h.sym)}</span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${h.type === 'bull' ? 'bg-emerald-200 text-emerald-900 dark:bg-emerald-900 dark:text-emerald-200' : 'bg-rose-200 text-rose-900 dark:bg-rose-900 dark:text-rose-200'}">${h.type === 'bull' ? 'تجميع خفي' : 'تصريف خفي'}</span>
+          </div>
+          <p class="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHtml(h.reason)}</p>
+        </div>
+      `).join('');
+      box.querySelectorAll('[data-open-stock]').forEach(el => {
+        el.addEventListener('click', () => openStockModal(el.getAttribute('data-open-stock')));
+      });
+    }
+
+    function renderLiquidityHeatmap() {
+      const box = document.getElementById('liquidityHeatmapGrid');
+      if (!box) return;
+      const dates = getUniqueDatesDesc();
+      if (!dates.length) {
+        box.innerHTML = '<div class="col-span-full text-xs text-slate-400 py-2">أضف جلسات لعرض خريطة حرارة السيولة.</div>';
+        return;
+      }
+      const latest = getEnrichedRecords()
+        .filter(r => r.date === dates[0])
+        .sort((a, b) => b.value - a.value)
+        .slice(0, 12);
+
+      box.innerHTML = latest.map(r => {
+        const score = Number.isFinite(r.clv) ? r.clv : (Number.isFinite(r.valueChangePct) ? Math.max(-1, Math.min(1, r.valueChangePct / 50)) : 0);
+        const bg = score >= 0.35
+          ? 'bg-emerald-600 text-white border-emerald-500'
+          : score >= 0.08
+            ? 'bg-emerald-500/80 text-white border-emerald-400'
+            : score <= -0.35
+              ? 'bg-rose-600 text-white border-rose-500'
+              : score <= -0.08
+                ? 'bg-rose-500/80 text-white border-rose-400'
+                : 'bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-300 dark:border-slate-700';
+        const bigSpan = Number.isFinite(r.marketSharePct) && r.marketSharePct >= 20 ? 'col-span-2' : '';
+        return `
+          <button type="button" class="${bigSpan} p-2.5 rounded-xl border text-right transition hover:opacity-90 ${bg}" data-open-stock="${escapeHtml(r.symbol)}">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-extrabold text-xs sm:text-sm truncate">${escapeHtml(r.symbol)}</span>
+              <span class="text-[10px] font-bold opacity-90 tabular-nums">${Number.isFinite(r.marketSharePct) ? r.marketSharePct.toFixed(0) + '%' : ''}</span>
+            </div>
+            <div class="text-[11px] font-bold opacity-95 tabular-nums mt-0.5">${formatCompact(r.value)}</div>
+            <div class="text-[10px] opacity-85 truncate">${Number.isFinite(r.clv) ? `CLV ${r.clv >= 0 ? '+' : ''}${r.clv.toFixed(2)}` : (Number.isFinite(r.valueChangePct) ? `${r.valueChangePct >= 0 ? '+' : ''}${r.valueChangePct.toFixed(0)}% قيمة` : '—')}</div>
+          </button>`;
+      }).join('');
+      box.querySelectorAll('[data-open-stock]').forEach(el => {
+        el.addEventListener('click', () => openStockModal(el.getAttribute('data-open-stock')));
+      });
+    }
+
     function renderAnomalies() {
       const container = document.getElementById('anomalyGrid');
       const dates = getUniqueDatesDesc();
@@ -2411,11 +2696,15 @@ function jsonOut(obj) {
       } else {
         tbody.innerHTML = rows.map(r => {
           const fav = isInWatchlist(r.symbol);
+          const hasReason = (r.signalReasons && r.signalReasons.length > 0) || Boolean(r.note);
+          const reasonBtn = hasReason
+            ? `<button type="button" class="mr-1 text-[10px] font-bold underline text-indigo-600 dark:text-indigo-400" data-reason-id="${escapeHtml(r.id)}">السبب؟</button>`
+            : '';
           const flowBadge = r.flowSignal === 'big'
-            ? `<div class="mt-0.5"><span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300" title="متوسط الصفقة أعلى بكثير من المعتاد">صفقات كبرى</span></div>`
+            ? `<div class="mt-0.5 flex items-center flex-wrap gap-0.5"><span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300">صفقات كبرى</span>${reasonBtn}</div>`
             : r.flowSignal === 'retail'
-              ? `<div class="mt-0.5"><span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300">نشاط أفراد</span></div>`
-              : '';
+              ? `<div class="mt-0.5 flex items-center flex-wrap gap-0.5"><span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300">نشاط أفراد</span>${reasonBtn}</div>`
+              : (hasReason ? `<div class="mt-0.5">${reasonBtn}</div>` : '');
           const closeVwapSub = Number.isFinite(r.closeVsVwapPct)
             ? `<div class="mt-0.5 text-[10px] font-bold ${r.closeVsVwapPct >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">إغلاق ${r.close.toFixed(2)} (${r.closeVsVwapPct >= 0 ? '+' : ''}${r.closeVsVwapPct.toFixed(1)}%)</div>`
             : '';
@@ -2470,6 +2759,12 @@ function jsonOut(obj) {
       });
       tbody.querySelectorAll('[data-edit-id]').forEach(el => {
         el.addEventListener('click', () => openEditSessionModal(el.getAttribute('data-edit-id')));
+      });
+      tbody.querySelectorAll('[data-reason-id]').forEach(el => {
+        el.addEventListener('click', () => {
+          const item = enriched.find(x => x.id === el.getAttribute('data-reason-id'));
+          if (item) openReasonModal(`تفسير إشارات ${item.symbol} (${item.date})`, item.signalReasons || [], item.note || '');
+        });
       });
       tbody.querySelectorAll('[data-delete-id]').forEach(el => {
         el.addEventListener('click', () => {
@@ -2775,6 +3070,7 @@ function jsonOut(obj) {
       document.getElementById('editSessionOpen').value = rec.open !== null && rec.open !== undefined ? String(rec.open) : '';
       document.getElementById('editSessionHigh').value = rec.high !== null && rec.high !== undefined ? String(rec.high) : '';
       document.getElementById('editSessionLow').value = rec.low !== null && rec.low !== undefined ? String(rec.low) : '';
+      document.getElementById('editSessionNote').value = rec.note || '';
       document.getElementById('editSessionModal').classList.remove('hidden');
       if (window.lucide) lucide.createIcons();
     }
@@ -3172,6 +3468,7 @@ function jsonOut(obj) {
           open: row.open ?? null,
           high: row.high ?? null,
           low: row.low ?? null,
+          note: row.note || '',
         };
         if (existingIdx >= 0) {
           if (mode === 'replace') {
@@ -3798,11 +4095,12 @@ function jsonOut(obj) {
         const open = parseOpt('editSessionOpen');
         const high = parseOpt('editSessionHigh');
         const low = parseOpt('editSessionLow');
+        const note = document.getElementById('editSessionNote').value.trim();
         if (!date || !symbol || !Number.isFinite(trades) || !Number.isFinite(value) || !Number.isFinite(volume)) {
           showToast('تأكد من صحة جميع الأرقام والحقول المطلوبة', 'error');
           return;
         }
-        state.records[idx] = { ...state.records[idx], date, symbol, trades: Math.round(trades), value, volume: Math.round(volume), close, open, high, low };
+        state.records[idx] = { ...state.records[idx], date, symbol, trades: Math.round(trades), value, volume: Math.round(volume), close, open, high, low, note };
         state.isDemo = false;
         saveState();
         renderAll();
@@ -3826,11 +4124,12 @@ function jsonOut(obj) {
         const open = parseManOpt('manualOpen');
         const high = parseManOpt('manualHigh');
         const low = parseManOpt('manualLow');
+        const note = document.getElementById('manualNote').value.trim();
         if (!symbol || !Number.isFinite(trades) || !Number.isFinite(value) || !Number.isFinite(volume)) {
           showToast('تأكد من إدخال جميع الحقول المطلوبة بشكل صحيح', 'error');
           return;
         }
-        commitImport([{ date, symbol, trades, value, volume, close, open, high, low }], 'replace');
+        commitImport([{ date, symbol, trades, value, volume, close, open, high, low, note }], 'replace');
         e.target.reset();
         document.getElementById('manualDate').value = getTodayISO();
       });
@@ -3950,6 +4249,72 @@ function jsonOut(obj) {
           showToast(`تم تحويل اسم ${changed} سجل في البيانات الحالية`, 'success');
         } else {
           showToast('كل السجلات الحالية مطابقة للرموز بالفعل', 'info');
+        }
+      });
+
+      // Signal Reason Modal events
+      const reasonModal = document.getElementById('reasonModal');
+      document.getElementById('closeReasonModal').addEventListener('click', () => reasonModal.classList.add('hidden'));
+      document.getElementById('closeReasonModalFooter').addEventListener('click', () => reasonModal.classList.add('hidden'));
+      reasonModal.addEventListener('click', (e) => {
+        if (e.target.id === 'reasonModal') reasonModal.classList.add('hidden');
+      });
+
+      // Bulk OHLC Updater Modal events
+      const bulkModal = document.getElementById('bulkOhlcModal');
+      const bulkDateSel = document.getElementById('bulkOhlcDateSelect');
+      document.getElementById('openBulkOhlcBtn').addEventListener('click', () => {
+        const dates = getUniqueDatesDesc();
+        if (!dates.length) {
+          showToast('أضف جلسة واحدة على الأقل قبل تحديث OHLC الجماعي', 'info');
+          return;
+        }
+        bulkDateSel.innerHTML = dates.map(d => `<option value="${d}">${d}</option>`).join('');
+        bulkModal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      });
+      document.getElementById('closeBulkOhlcModal').addEventListener('click', () => bulkModal.classList.add('hidden'));
+      document.getElementById('cancelBulkOhlcBtn').addEventListener('click', () => bulkModal.classList.add('hidden'));
+      bulkModal.addEventListener('click', (e) => {
+        if (e.target.id === 'bulkOhlcModal') bulkModal.classList.add('hidden');
+      });
+      document.getElementById('applyBulkOhlcBtn').addEventListener('click', () => {
+        const targetDate = bulkDateSel.value;
+        const raw = document.getElementById('bulkOhlcInput').value.trim();
+        if (!raw) {
+          showToast('الصق جدول الأسعار أولاً', 'error');
+          return;
+        }
+        const rows = parsePastedText(raw, 'auto', 5);
+        let updated = 0;
+        for (const cols of rows) {
+          if (cols.length < 4) continue;
+          const sym = normalizeSymKey(resolveSymbolAlias(cols[0]).symbol);
+          const open = parseSmartNumber(cols[1]);
+          const high = parseSmartNumber(cols[2]);
+          const low = parseSmartNumber(cols[3]);
+          const close = cols.length >= 5 ? parseSmartNumber(cols[4]) : NaN;
+          if (!sym || (!Number.isFinite(high) && !Number.isFinite(low) && !Number.isFinite(close))) continue;
+          const idx = state.records.findIndex(r => r.date === targetDate && normalizeSymKey(r.symbol) === sym);
+          if (idx >= 0) {
+            state.records[idx] = {
+              ...state.records[idx],
+              open: Number.isFinite(open) ? open : state.records[idx].open,
+              high: Number.isFinite(high) ? high : state.records[idx].high,
+              low: Number.isFinite(low) ? low : state.records[idx].low,
+              close: Number.isFinite(close) ? close : state.records[idx].close,
+            };
+            updated++;
+          }
+        }
+        if (updated > 0) {
+          saveState();
+          renderAll();
+          document.getElementById('bulkOhlcInput').value = '';
+          bulkModal.classList.add('hidden');
+          showToast(`تم تحديث أسعار OHLC لـ ${updated} سهم في جلسة ${targetDate}`, 'success');
+        } else {
+          showToast('لم يتم مطابقة أي سهم في التاريخ المحدد — تحقق من الرموز والترتيب', 'error');
         }
       });
 
