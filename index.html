@@ -1808,8 +1808,26 @@ function jsonOut(obj) {
           state.records = data.records;
         } else {
           const map = new Map();
-          for (const r of state.records) map.set(`${r.date}__${String(r.symbol).toLowerCase()}`, r);
-          for (const r of data.records) map.set(`${r.date}__${String(r.symbol).toLowerCase()}`, r);
+          for (const r of state.records) map.set(`${r.date}__${String(r.symbol).trim().toLowerCase()}`, r);
+          for (const cloudRec of data.records) {
+            const k = `${cloudRec.date}__${String(cloudRec.symbol).trim().toLowerCase()}`;
+            const localRec = map.get(k);
+            if (!localRec) {
+              map.set(k, cloudRec);
+            } else {
+              // Preserve local OHLC & note if cloud row lacks them (e.g., older Apps Script deployment)
+              const keepNum = (cVal, lVal) => (cVal !== null && cVal !== undefined && Number.isFinite(Number(cVal))) ? Number(cVal) : (lVal ?? null);
+              map.set(k, {
+                ...localRec,
+                ...cloudRec,
+                close: keepNum(cloudRec.close, localRec.close),
+                open: keepNum(cloudRec.open, localRec.open),
+                high: keepNum(cloudRec.high, localRec.high),
+                low: keepNum(cloudRec.low, localRec.low),
+                note: (cloudRec.note && String(cloudRec.note).trim() !== '') ? String(cloudRec.note) : (localRec.note || ''),
+              });
+            }
+          }
           state.records = [...map.values()];
         }
 
@@ -3039,7 +3057,9 @@ function jsonOut(obj) {
             <span class="text-slate-500 font-bold">مؤشر تدفق السيولة التقديري (CMF · ${label}):</span>
             <span class="font-extrabold tabular-nums ${cmf >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${cmf >= 0 ? '+' : ''}${(cmf * 100).toFixed(1)}% (${cmf >= 0.1 ? 'يميل للتجميع / سيولة داخلة' : cmf <= -0.1 ? 'يميل للتصريف / سيولة خارجة' : 'متوازن'})</span>
           </div>`
-        : '';
+        : `<div class="p-2 rounded-lg bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-900/60 col-span-2 sm:col-span-3 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+            أضف <strong>High (الأعلى)</strong> و<strong>Low (الأدنى)</strong> و<strong>Close (الإغلاق)</strong> لأي جلسة بالأعلى ليظهر مؤشر التجميع/التصريف التقديري (CMF).
+          </div>`;
       box.innerHTML = `
         <div class="p-2 rounded-lg bg-white dark:bg-slate-900 border border-indigo-100 dark:border-slate-800">
           <div class="text-[10px] text-slate-500">VWAP التراكمي (${label})</div>
