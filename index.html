@@ -309,6 +309,12 @@
             <select id="tableDateFilter" class="text-xs sm:text-sm font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
               <option value="ALL">كل التواريخ</option>
             </select>
+            <button id="filterWatchlistBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-amber-400 transition">
+              <span>★</span> المفضلة فقط
+            </button>
+            <button id="filterAnomalyBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-indigo-400 transition">
+              <i data-lucide="zap" class="w-3.5 h-3.5"></i> سيولة غير عادية (≥1.5x)
+            </button>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
@@ -338,7 +344,8 @@
                 <th class="py-3 px-2 cursor-pointer hover:text-indigo-600 select-none" data-sort="value">القيمة النقدية ↕</th>
                 <th class="py-3 px-2 cursor-pointer hover:text-indigo-600 select-none" data-sort="volume">كمية الأسهم ↕</th>
                 <th class="py-3 px-2 cursor-pointer hover:text-indigo-600 select-none" data-sort="avgTradeValue">متوسط العملية ↕</th>
-                <th class="py-3 px-2 cursor-pointer hover:text-indigo-600 select-none" data-sort="vwap">متوسط السعر VWAP ↕</th>
+                <th class="py-3 px-2 cursor-pointer hover:text-indigo-600 select-none" data-sort="vwap">VWAP / الإغلاق ↕</th>
+                <th class="py-3 px-2 cursor-pointer hover:text-indigo-600 select-none" data-sort="rvolRatio">السيولة النسبية ↕</th>
                 <th class="py-3 px-2 cursor-pointer hover:text-indigo-600 select-none" data-sort="valueChangePct">تغير القيمة % ↕</th>
                 <th class="py-3 px-2 text-center">إجراءات</th>
               </tr>
@@ -549,22 +556,31 @@
           </div>
           <div>
             <label class="block text-xs font-bold mb-1">عدد العمليات المنفذة *</label>
-            <input id="manualTrades" type="text" inputmode="numeric" required placeholder="مثال: 2,450"
- class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="manualTrades" type="text" inputmode="numeric" required placeholder="مثال: 2,450" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div>
             <label class="block text-xs font-bold mb-1">القيمة النقدية المتداولة *</label>
-            <input id="manualValue" type="text" inputmode="decimal" required placeholder="مثال: 350,000,000"
- class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="manualValue" type="text" inputmode="decimal" required placeholder="مثال: 350,000,000" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div>
             <label class="block text-xs font-bold mb-1">كمية الأسهم المتداولة *</label>
-            <input id="manualVolume" type="text" inputmode="numeric" required placeholder="مثال: 4,200,000"
- class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="manualVolume" type="text" inputmode="numeric" required placeholder="مثال: 4,200,000" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div>
             <label class="block text-xs font-bold mb-1">سعر الإغلاق (اختياري)</label>
-            <input id="manualClose" type="number" min="0" step="any" placeholder="مثال: 83.40" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="manualClose" type="text" inputmode="decimal" placeholder="مثال: 83.40" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">سعر الفتح Open (اختياري)</label>
+            <input id="manualOpen" type="text" inputmode="decimal" placeholder="مثال: 82.50" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">أعلى سعر High (اختياري)</label>
+            <input id="manualHigh" type="text" inputmode="decimal" placeholder="مثال: 84.10" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">أدنى سعر Low (اختياري)</label>
+            <input id="manualLow" type="text" inputmode="decimal" placeholder="مثال: 81.90" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div class="sm:col-span-2 lg:col-span-3 flex items-center gap-2 pt-1">
             <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
@@ -625,6 +641,18 @@
             <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">سعر الإغلاق (اختياري)</label>
             <select id="mapClose" class="w-full text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 font-semibold"></select>
           </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">الفتح Open (اختياري)</label>
+            <select id="mapOpen" class="w-full text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 font-semibold"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">الأعلى High (اختياري)</label>
+            <select id="mapHigh" class="w-full text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 font-semibold"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">الأدنى Low (اختياري)</label>
+            <select id="mapLow" class="w-full text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 font-semibold"></select>
+          </div>
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -659,41 +687,106 @@
     <!-- ==================== TAB 4: PERIODIC COMPARISON ==================== -->
     <section id="tab-compare" class="tab-panel hidden fade-in space-y-4">
       <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-4">
-        <div class="flex flex-wrap items-end justify-between gap-3">
+        <!-- Header & Mode Toggle -->
+        <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 class="text-sm sm:text-base font-extrabold">مقارنة جلستين أو فترتين زمنيتين</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">قارن عدد العمليات والقيمة النقدية والكمية لكل سهم بين تاريخين لمعرفة اتجاه السيولة.</p>
+            <h2 class="text-sm sm:text-base font-extrabold">المقارنة الدورية المتقدمة وتحليل الزخم</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">قارن جلستين أو فترتين زمنيتين عبر القيمة والعمليات والكمية ومتوسط العملية وVWAP.</p>
           </div>
-          <div class="flex flex-wrap items-center gap-2 text-xs">
-            <div>
-              <label class="block text-[11px] font-bold text-slate-500 mb-1">الجلسة الأساسية (السابقة)</label>
-              <select id="compareDateA" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 font-semibold"></select>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-xs font-bold">
+              <button type="button" data-cmp-mode="single" class="cmp-mode-btn px-3 py-1.5 rounded-md bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm">جلستين</button>
+              <button type="button" data-cmp-mode="range" class="cmp-mode-btn px-3 py-1.5 rounded-md text-slate-600 dark:text-slate-300">فترتين (من ← إلى)</button>
             </div>
-            <div class="pt-4 text-slate-400">
-              <i data-lucide="arrow-left" class="w-4 h-4"></i>
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-500 mb-1">الجلسة المقارنة (الأحدث)</label>
-              <select id="compareDateB" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 font-semibold"></select>
+            <div class="inline-flex items-center gap-1">
+              <button type="button" data-cmp-preset="3" class="cmp-preset-btn px-2 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 transition">3×3 جلسات</button>
+              <button type="button" data-cmp-preset="5" class="cmp-preset-btn px-2 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 transition">5×5 جلسات</button>
             </div>
           </div>
         </div>
 
-        <div class="relative h-72">
-          <canvas id="compareChart"></canvas>
+        <!-- Single-date selectors -->
+        <div id="cmpSingleControls" class="flex flex-wrap items-center gap-2.5 text-xs bg-slate-50 dark:bg-slate-950/60 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 mb-1">الجلسة الأساسية (السابقة)</label>
+            <select id="compareDateA" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 font-semibold"></select>
+          </div>
+          <div class="pt-4 text-slate-400">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 mb-1">الجلسة المقارنة (الأحدث)</label>
+            <select id="compareDateB" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 font-semibold"></select>
+          </div>
         </div>
 
+        <!-- Range selectors -->
+        <div id="cmpRangeControls" class="hidden flex flex-wrap items-end gap-3 text-xs bg-slate-50 dark:bg-slate-950/60 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div class="space-y-1">
+            <div class="text-[11px] font-extrabold text-slate-600 dark:text-slate-300">الفترة الأساسية (السابقة)</div>
+            <div class="flex items-center gap-1.5">
+              <input id="cmpRangeAStart" type="date" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 font-semibold" />
+              <span class="text-slate-400">←</span>
+              <input id="cmpRangeAEnd" type="date" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 font-semibold" />
+            </div>
+          </div>
+          <div class="space-y-1">
+            <div class="text-[11px] font-extrabold text-indigo-700 dark:text-indigo-300">الفترة المقارنة (الأحدث)</div>
+            <div class="flex items-center gap-1.5">
+              <input id="cmpRangeBStart" type="date" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 font-semibold" />
+              <span class="text-slate-400">←</span>
+              <input id="cmpRangeBEnd" type="date" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 font-semibold" />
+            </div>
+          </div>
+          <label class="inline-flex items-center gap-1.5 font-bold cursor-pointer pb-1.5">
+            <input id="cmpUseDailyAvg" type="checkbox" class="rounded text-indigo-600 focus:ring-indigo-500" />
+            المقارنة بالمتوسط اليومي
+          </label>
+        </div>
+
+        <!-- Summary KPI Cards -->
+        <div id="cmpSummaryKpis" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+
+        <!-- Chart Metric Switcher + Chart -->
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-slate-700 dark:text-slate-200">أعلى 10 أسهم في الفترة المقارنة</span>
+            <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-[11px] font-bold">
+              <button type="button" data-cmp-metric="value" class="cmp-metric-btn px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm">القيمة</button>
+              <button type="button" data-cmp-metric="trades" class="cmp-metric-btn px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300">العمليات</button>
+              <button type="button" data-cmp-metric="volume" class="cmp-metric-btn px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300">الكمية</button>
+              <button type="button" data-cmp-metric="avgTrade" class="cmp-metric-btn px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300">متوسط العملية</button>
+            </div>
+          </div>
+          <div class="relative h-72">
+            <canvas id="compareChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Table Toolbar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div class="relative flex-1 min-w-[180px] max-w-xs">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2"></i>
+            <input id="cmpSearchInput" type="text" placeholder="ابحث باسم أو رمز السهم..." class="w-full pr-9 pl-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <button id="cmpFavOnlyBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-amber-400 transition">
+            <span>★</span> المفضلة فقط
+          </button>
+        </div>
+
+        <!-- Comparison Table -->
         <div class="overflow-x-auto -mx-4 px-4">
-          <table class="w-full text-right text-xs sm:text-sm min-w-[760px]">
+          <table class="w-full text-right text-xs sm:text-sm min-w-[860px]">
             <thead>
               <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 text-[11px] font-bold">
-                <th class="py-2.5 px-2">السهم</th>
-                <th class="py-2.5 px-2">عمليات (السابقة)</th>
-                <th class="py-2.5 px-2">عمليات (الأحدث)</th>
-                <th class="py-2.5 px-2">تغير العمليات</th>
-                <th class="py-2.5 px-2">قيمة (الأحدث)</th>
-                <th class="py-2.5 px-2">تغير القيمة</th>
-                <th class="py-2.5 px-2">تغير الكمية</th>
+                <th class="py-2.5 px-2 cursor-pointer hover:text-indigo-600 select-none" data-cmp-sort="symbol">السهم ↕</th>
+                <th class="py-2.5 px-2 cursor-pointer hover:text-indigo-600 select-none" data-cmp-sort="valB">القيمة (الأحدث) ↕</th>
+                <th class="py-2.5 px-2 cursor-pointer hover:text-indigo-600 select-none" data-cmp-sort="valPct">تغير القيمة ↕</th>
+                <th class="py-2.5 px-2 cursor-pointer hover:text-indigo-600 select-none" data-cmp-sort="trdPct">تغير العمليات ↕</th>
+                <th class="py-2.5 px-2 cursor-pointer hover:text-indigo-600 select-none" data-cmp-sort="volPct">تغير الكمية ↕</th>
+                <th class="py-2.5 px-2 cursor-pointer hover:text-indigo-600 select-none" data-cmp-sort="avgTradePct">تغير متوسط العملية ↕</th>
+                <th class="py-2.5 px-2 cursor-pointer hover:text-indigo-600 select-none" data-cmp-sort="vwapPct">تغير VWAP ↕</th>
+                <th class="py-2.5 px-2">قراءة الزخم</th>
               </tr>
             </thead>
             <tbody id="compareTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/70"></tbody>
@@ -716,6 +809,22 @@
         </button>
       </div>
       <div id="modalKpis" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+      <!-- Cumulative VWAP / Cost Basis Calculator -->
+      <div class="rounded-xl border border-indigo-200 dark:border-indigo-900 bg-indigo-50/50 dark:bg-indigo-950/30 p-3 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-extrabold text-indigo-800 dark:text-indigo-300 flex items-center gap-1.5">
+            <i data-lucide="layers" class="w-4 h-4"></i>
+            حاسبة VWAP التراكمي (منطقة متوسط التكلفة المرجحة بالحجم)
+          </span>
+          <div class="inline-flex rounded-lg bg-white dark:bg-slate-800 p-0.5 text-[11px] font-bold border border-indigo-200 dark:border-slate-700">
+            <button type="button" data-cum-win="2" class="cum-win-btn px-2 py-0.5 rounded-md bg-indigo-600 text-white">2 جلسات</button>
+            <button type="button" data-cum-win="3" class="cum-win-btn px-2 py-0.5 rounded-md text-slate-600 dark:text-slate-300">3</button>
+            <button type="button" data-cum-win="5" class="cum-win-btn px-2 py-0.5 rounded-md text-slate-600 dark:text-slate-300">5</button>
+            <button type="button" data-cum-win="0" class="cum-win-btn px-2 py-0.5 rounded-md text-slate-600 dark:text-slate-300">الكل</button>
+          </div>
+        </div>
+        <div id="modalCumVwapBox" class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs"></div>
+      </div>
       <div class="relative h-60">
         <canvas id="modalStockChart"></canvas>
       </div>
@@ -729,6 +838,8 @@
               <th class="py-2 px-3">الكمية</th>
               <th class="py-2 px-3">متوسط العملية</th>
               <th class="py-2 px-3">VWAP</th>
+              <th class="py-2 px-3">الإغلاق vs VWAP</th>
+              <th class="py-2 px-3 text-center">تعديل</th>
             </tr>
           </thead>
           <tbody id="modalHistoryBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
@@ -980,6 +1091,70 @@
     </div>
   </div>
 
+  <!-- Edit Single Session Modal -->
+  <div id="editSessionModal" class="hidden fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-lg p-5 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-base font-extrabold flex items-center gap-2">
+            <i data-lucide="pencil" class="w-4 h-4 text-indigo-500"></i>
+            تعديل بيانات الجلسة
+          </h3>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">صحح أي رمز أو تاريخ أو رقم وسيتم حفظ التعديل ومزامنته فوراً</p>
+        </div>
+        <button id="closeEditSessionModal" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="editSessionForm" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+        <input id="editSessionId" type="hidden" />
+        <div>
+          <label class="block text-xs font-bold mb-1">التاريخ *</label>
+          <input id="editSessionDate" type="date" required class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 font-semibold" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">رمز / اسم السهم *</label>
+          <input id="editSessionSymbol" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" required class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 font-bold uppercase" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">عدد العمليات *</label>
+          <input id="editSessionTrades" type="text" inputmode="numeric" required class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 tabular-nums" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">القيمة النقدية *</label>
+          <input id="editSessionValue" type="text" inputmode="decimal" required class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 tabular-nums" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">كمية الأسهم *</label>
+          <input id="editSessionVolume" type="text" inputmode="numeric" required class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 tabular-nums" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">سعر الإغلاق Close (اختياري)</label>
+          <input id="editSessionClose" type="text" inputmode="decimal" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 tabular-nums" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">سعر الفتح Open (اختياري)</label>
+          <input id="editSessionOpen" type="text" inputmode="decimal" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 tabular-nums" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">أعلى سعر High (اختياري)</label>
+          <input id="editSessionHigh" type="text" inputmode="decimal" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 tabular-nums" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">أدنى سعر Low (اختياري)</label>
+          <input id="editSessionLow" type="text" inputmode="decimal" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 tabular-nums" />
+        </div>
+        <div class="sm:col-span-2 flex items-center justify-end gap-2 pt-2">
+          <button id="cancelEditSessionBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700">إلغاء</button>
+          <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            حفظ التعديل
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Confirm Modal -->
   <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-sm p-5 space-y-4">
@@ -1005,6 +1180,7 @@
     const SETTINGS_KEY = 'stock_tracker_settings_v1';
     const ALIASES_KEY = 'stock_tracker_aliases_v1';
     const SYNC_KEY = 'stock_tracker_sync_v1';
+    const WATCHLIST_KEY = 'stock_tracker_watchlist_v1';
 
     const SAMPLE_HTML_SNIPPET = `<div class="market-summary">
   <h3>تقرير جلسة التداول - 2026-12-17</h3>
@@ -1035,6 +1211,16 @@
       currency: 'ج.م',
       aliases: [{ from: 'بنك البركة', to: 'SAUD' }],
       autoApplyAliases: true,
+      watchlist: [],
+      onlyWatchlist: false,
+      onlyAnomaly: false,
+      modalCumWin: 2,
+      activeModalSymbol: '',
+      cmpMode: 'single', // 'single' | 'range'
+      cmpMetric: 'value', // 'value' | 'trades' | 'volume' | 'avgTrade'
+      cmpSortKey: 'valB',
+      cmpSortDir: 'desc',
+      cmpFavOnly: false,
       sync: {
         url: '',
         enabled: false,
@@ -1171,6 +1357,11 @@
           const parsedAliases = JSON.parse(savedAliases);
           if (Array.isArray(parsedAliases)) state.aliases = parsedAliases;
         }
+        const savedWl = localStorage.getItem(WATCHLIST_KEY);
+        if (savedWl) {
+          const parsedWl = JSON.parse(savedWl);
+          if (Array.isArray(parsedWl)) state.watchlist = parsedWl;
+        }
         const savedSync = localStorage.getItem(SYNC_KEY);
         if (savedSync) {
           const parsedSync = JSON.parse(savedSync);
@@ -1211,6 +1402,7 @@
         }));
         localStorage.setItem(ALIASES_KEY, JSON.stringify(state.aliases));
         localStorage.setItem(SYNC_KEY, JSON.stringify(state.sync));
+        localStorage.setItem(WATCHLIST_KEY, JSON.stringify(state.watchlist));
       } catch (e) {
         // Ignore quota or storage restriction
       }
@@ -1243,7 +1435,8 @@
 
   var records = [];
   if (sessionsSheet && sessionsSheet.getLastRow() > 1) {
-    var rows = sessionsSheet.getRange(2, 1, sessionsSheet.getLastRow() - 1, 7).getValues();
+    var numCols = Math.max(7, Math.min(12, sessionsSheet.getLastColumn()));
+    var rows = sessionsSheet.getRange(2, 1, sessionsSheet.getLastRow() - 1, numCols).getValues();
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i];
       if (!r[1] || !r[2]) continue;
@@ -1254,7 +1447,10 @@
         trades: Number(r[3]) || 0,
         value: Number(r[4]) || 0,
         volume: Number(r[5]) || 0,
-        close: (r[6] === '' || r[6] === null) ? null : Number(r[6])
+        close: (r[6] === '' || r[6] === null || r[6] === undefined) ? null : Number(r[6]),
+        open: (r[9] === '' || r[9] === null || r[9] === undefined) ? null : Number(r[9]),
+        high: (r[10] === '' || r[10] === null || r[10] === undefined) ? null : Number(r[10]),
+        low: (r[11] === '' || r[11] === null || r[11] === undefined) ? null : Number(r[11])
       });
     }
   }
@@ -1293,7 +1489,7 @@ function doPost(e) {
 
   var sessionsSheet = ss.getSheetByName('Sessions') || ss.insertSheet('Sessions');
   sessionsSheet.clear();
-  sessionsSheet.appendRow(['id', 'date', 'symbol', 'trades', 'value', 'volume', 'close', 'avgTradeValue', 'vwap']);
+  sessionsSheet.appendRow(['id', 'date', 'symbol', 'trades', 'value', 'volume', 'close', 'avgTradeValue', 'vwap', 'open', 'high', 'low']);
   var records = Array.isArray(body.records) ? body.records : [];
   if (records.length > 0) {
     var vals = records.map(function(r) {
@@ -1309,10 +1505,13 @@ function doPost(e) {
         vol,
         (r.close === null || r.close === undefined) ? '' : Number(r.close),
         trd > 0 ? Math.round((val / trd) * 100) / 100 : '',
-        vol > 0 ? Math.round((val / vol) * 10000) / 10000 : ''
+        vol > 0 ? Math.round((val / vol) * 10000) / 10000 : '',
+        (r.open === null || r.open === undefined) ? '' : Number(r.open),
+        (r.high === null || r.high === undefined) ? '' : Number(r.high),
+        (r.low === null || r.low === undefined) ? '' : Number(r.low)
       ];
     });
-    sessionsSheet.getRange(2, 1, vals.length, 9).setValues(vals);
+    sessionsSheet.getRange(2, 1, vals.length, 12).setValues(vals);
   }
 
   var aliasesSheet = ss.getSheetByName('Aliases') || ss.insertSheet('Aliases');
@@ -1340,7 +1539,15 @@ function formatDateCell(val) {
   if (val instanceof Date) {
     return Utilities.formatDate(val, Session.getScriptTimeZone(), 'yyyy-MM-dd');
   }
-  return String(val).slice(0, 10);
+  var s = String(val).trim();
+  if (!/\d{4}/.test(s)) {
+    s = s + ' ' + new Date().getFullYear();
+  }
+  var d = new Date(s);
+  if (!isNaN(d.getTime())) {
+    return Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  }
+  return s.slice(0, 10);
 }
 
 function jsonOut(obj) {
@@ -1675,38 +1882,148 @@ function jsonOut(obj) {
     }
 
     // ==================== ANALYTICS & ENRICHMENT ====================
-    function getUniqueDatesDesc() {
-  return [...new Set(state.records.map(r => r.date))].sort((a, b) => Date.parse(b) - Date.parse(a));
-}
+    function parseLooseDateMs(s) {
+      const str = String(s || '').trim();
+      const t = Date.parse(str);
+      if (!Number.isNaN(t)) return t;
+      const t2 = Date.parse(`${str} ${new Date().getFullYear()}`);
+      return Number.isNaN(t2) ? 0 : t2;
+    }
 
+    function normalizeSymKey(sym) {
+      return String(sym || '').trim().toUpperCase();
+    }
+
+    function isInWatchlist(sym) {
+      return state.watchlist.includes(normalizeSymKey(sym));
+    }
+
+    function toggleWatchlist(sym) {
+      const k = normalizeSymKey(sym);
+      if (!k) return;
+      if (state.watchlist.includes(k)) {
+        state.watchlist = state.watchlist.filter(x => x !== k);
+        showToast(`تمت إزالة ${k} من المفضلة`, 'info');
+      } else {
+        state.watchlist.push(k);
+        showToast(`تم تثبيت ${k} في المفضلة ★`, 'success');
+      }
+      saveState(true);
+      renderSessionsTable();
+    }
+
+    function formatCommaInput(raw) {
+      const cleaned = normalizeDigits(raw || '').replace(/[^\d.]/g, '');
+      if (!cleaned) return '';
+      const parts = cleaned.split('.');
+      const intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      return parts.length > 1 ? `${intPart}.${parts.slice(1).join('')}` : intPart;
+    }
+
+    function getUniqueDatesDesc() {
+      return [...new Set(state.records.map(r => r.date))].sort((a, b) => parseLooseDateMs(b) - parseLooseDateMs(a));
+    }
 
     function getUniqueSymbols() {
       return [...new Set(state.records.map(r => r.symbol))].sort((a, b) => a.localeCompare(b));
     }
 
+    function calcMedian(arr) {
+      if (!arr || arr.length === 0) return NaN;
+      const sorted = [...arr].sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
+    }
+
+    function calcClv(r) {
+      const h = Number(r.high), l = Number(r.low), c = Number(r.close);
+      if (!Number.isFinite(h) || !Number.isFinite(l) || !Number.isFinite(c) || h <= l) return NaN;
+      return ((c - l) - (h - c)) / (h - l);
+    }
+
     function getEnrichedRecords() {
-      // Group by symbol ordered ascending by date to compute previous session change
-      const bySymbol = {};
-      const sortedAsc = [...state.records].sort((a, b) => a.date.localeCompare(b.date));
+      const historyBySymbol = {};
+      const dayTotals = {};
+      for (const r of state.records) {
+        dayTotals[r.date] = (dayTotals[r.date] || 0) + r.value;
+      }
+
+      const sortedAsc = [...state.records].sort((a, b) => parseLooseDateMs(a.date) - parseLooseDateMs(b.date));
       const enriched = [];
 
       for (const r of sortedAsc) {
-        const prev = bySymbol[r.symbol];
+        const key = normalizeSymKey(r.symbol);
+        const hist = historyBySymbol[key] || [];
+        const prev = hist.length > 0 ? hist[hist.length - 1] : null;
+        const recentHist = hist.slice(-10);
+
         const avgTradeValue = r.trades > 0 ? r.value / r.trades : NaN;
         const vwap = r.volume > 0 ? r.value / r.volume : NaN;
+        const marketSharePct = dayTotals[r.date] > 0 ? (r.value / dayTotals[r.date]) * 100 : NaN;
+        const closeVsVwapPct = (Number.isFinite(r.close) && r.close > 0 && Number.isFinite(vwap) && vwap > 0)
+          ? ((r.close - vwap) / vwap) * 100
+          : NaN;
+
+        const clv = calcClv(r);
+        const estMoneyFlow = Number.isFinite(clv) ? clv * r.value : NaN;
+        const rangePct = (Number.isFinite(r.high) && Number.isFinite(r.low) && r.low > 0 && r.high >= r.low)
+          ? ((r.high - r.low) / r.low) * 100
+          : NaN;
+
         const valueChangePct = prev && prev.value > 0 ? ((r.value - prev.value) / prev.value) * 100 : NaN;
         const tradesChangePct = prev && prev.trades > 0 ? ((r.trades - prev.trades) / prev.trades) * 100 : NaN;
         const volumeChangePct = prev && prev.volume > 0 ? ((r.volume - prev.volume) / prev.volume) * 100 : NaN;
-        const item = {
+
+        let rvolRatio = NaN;
+        let avgTradeRatio = NaN;
+        let tradesRatio = NaN;
+        let flowSignal = 'normal'; // 'big' | 'retail' | 'normal'
+        let vsaSignal = ''; // 'absorb' | 'inflow' | 'outflow' | ''
+
+        if (recentHist.length > 0) {
+          // Use Median to resist skew from single block-trade sessions
+          const baseVal = calcMedian(recentHist.map(h => h.value));
+          const baseTrd = calcMedian(recentHist.map(h => h.trades));
+          const baseAvgTrd = calcMedian(recentHist.filter(h => h.trades > 0).map(h => h.value / h.trades));
+
+          if (Number.isFinite(baseVal) && baseVal > 0) rvolRatio = r.value / baseVal;
+          if (Number.isFinite(baseTrd) && baseTrd > 0) tradesRatio = r.trades / baseTrd;
+          if (Number.isFinite(baseAvgTrd) && baseAvgTrd > 0 && Number.isFinite(avgTradeValue)) avgTradeRatio = avgTradeValue / baseAvgTrd;
+
+          if (Number.isFinite(avgTradeRatio) && avgTradeRatio >= 1.5 && (rvolRatio >= 1.2 || (Number.isFinite(tradesChangePct) && tradesChangePct < 0 && valueChangePct > 0))) {
+            flowSignal = 'big';
+          } else if (Number.isFinite(tradesRatio) && tradesRatio >= 1.4 && Number.isFinite(avgTradeRatio) && avgTradeRatio <= 0.85) {
+            flowSignal = 'retail';
+          }
+
+          if (Number.isFinite(rvolRatio) && rvolRatio >= 1.5 && Number.isFinite(rangePct) && rangePct <= 2.5) {
+            vsaSignal = 'absorb';
+          } else if (Number.isFinite(clv) && clv >= 0.45 && Number.isFinite(rvolRatio) && rvolRatio >= 1.25) {
+            vsaSignal = 'inflow';
+          } else if (Number.isFinite(clv) && clv <= -0.45 && Number.isFinite(rvolRatio) && rvolRatio >= 1.25) {
+            vsaSignal = 'outflow';
+          }
+        }
+
+        enriched.push({
           ...r,
           avgTradeValue,
           vwap,
+          marketSharePct,
+          closeVsVwapPct,
+          clv,
+          estMoneyFlow,
+          rangePct,
           valueChangePct,
           tradesChangePct,
           volumeChangePct,
-        };
-        enriched.push(item);
-        bySymbol[r.symbol] = r;
+          rvolRatio,
+          avgTradeRatio,
+          flowSignal,
+          vsaSignal,
+        });
+        hist.push(r);
+        historyBySymbol[key] = hist;
       }
       return enriched;
     }
@@ -1899,14 +2216,7 @@ function jsonOut(obj) {
         if (stock !== 'ALL' && r.symbol !== stock) continue;
         byDate[r.date] = (byDate[r.date] || 0) + r[metric];
       }
-      const parseLooseDate = (s) => {
-  const t = Date.parse(s);
-  if (!Number.isNaN(t)) return t;
-  const t2 = Date.parse(`${s} ${new Date().getFullYear()}`);
-  return Number.isNaN(t2) ? 0 : t2;
-};
-const dates = Object.keys(byDate).sort((a, b) => parseLooseDate(a) - parseLooseDate(b));
-
+      const dates = Object.keys(byDate).sort((a, b) => parseLooseDateMs(a) - parseLooseDateMs(b));
       const { text, grid } = getChartColors();
       const ctx = document.getElementById('trendChart').getContext('2d');
       if (charts.trend) charts.trend.destroy();
@@ -2018,6 +2328,8 @@ const dates = Object.keys(byDate).sort((a, b) => parseLooseDate(a) - parseLooseD
 
       let rows = enriched.filter(r => {
         if (dateFilter !== 'ALL' && r.date !== dateFilter) return false;
+        if (state.onlyWatchlist && !isInWatchlist(r.symbol)) return false;
+        if (state.onlyAnomaly && !(Number.isFinite(r.rvolRatio) && r.rvolRatio >= 1.5)) return false;
         if (query && !r.symbol.toLowerCase().includes(query) && !r.date.includes(query)) return false;
         return true;
       });
@@ -2028,9 +2340,10 @@ const dates = Object.keys(byDate).sort((a, b) => parseLooseDate(a) - parseLooseD
         const va = a[key];
         const vb = b[key];
         if (key === 'date') {
-  const diff = (Date.parse(va) - Date.parse(vb)) * dir;
-  return diff !== 0 ? diff : a.symbol.localeCompare(b.symbol);
-}
+          const diff = (parseLooseDateMs(va) - parseLooseDateMs(vb)) * dir;
+          return diff !== 0 ? diff : a.symbol.localeCompare(b.symbol);
+        }
+        if (typeof va === 'string') return va.localeCompare(vb) * dir;
         const na = Number.isFinite(va) ? va : -Infinity;
         const nb = Number.isFinite(vb) ? vb : -Infinity;
         return (na - nb) * dir;
@@ -2038,31 +2351,69 @@ const dates = Object.keys(byDate).sort((a, b) => parseLooseDate(a) - parseLooseD
 
       const tbody = document.getElementById('sessionsTableBody');
       if (rows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" class="py-10 text-center text-slate-500">لا توجد سجلات مطابقة. جرّب تغيير البحث أو استيراد بيانات جديدة.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" class="py-10 text-center text-slate-500">لا توجد سجلات مطابقة. جرّب تغيير البحث أو إزالة الفلاتر.</td></tr>`;
       } else {
-        tbody.innerHTML = rows.map(r => `
+        tbody.innerHTML = rows.map(r => {
+          const fav = isInWatchlist(r.symbol);
+          const flowBadge = r.flowSignal === 'big'
+            ? `<div class="mt-0.5"><span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300" title="متوسط الصفقة أعلى بكثير من المعتاد">صفقات كبرى</span></div>`
+            : r.flowSignal === 'retail'
+              ? `<div class="mt-0.5"><span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300">نشاط أفراد</span></div>`
+              : '';
+          const closeVwapSub = Number.isFinite(r.closeVsVwapPct)
+            ? `<div class="mt-0.5 text-[10px] font-bold ${r.closeVsVwapPct >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">إغلاق ${r.close.toFixed(2)} (${r.closeVsVwapPct >= 0 ? '+' : ''}${r.closeVsVwapPct.toFixed(1)}%)</div>`
+            : '';
+          const mktSub = Number.isFinite(r.marketSharePct)
+            ? `<div class="mt-0.5 text-[10px] text-slate-500 font-semibold">${r.marketSharePct.toFixed(1)}% من السوق</div>`
+            : '';
+          const vsaBadge = r.vsaSignal === 'inflow'
+            ? `<div class="mt-0.5"><span class="inline-flex px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">سيولة داخلة تقديرية</span></div>`
+            : r.vsaSignal === 'outflow'
+              ? `<div class="mt-0.5"><span class="inline-flex px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300">سيولة خارجة تقديرية</span></div>`
+              : r.vsaSignal === 'absorb'
+                ? `<div class="mt-0.5"><span class="inline-flex px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">تدوير / امتصاص</span></div>`
+                : '';
+          const estFlowSub = Number.isFinite(r.estMoneyFlow)
+            ? `<div class="mt-0.5 text-[10px] font-bold tabular-nums ${r.estMoneyFlow >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}" title="CLV=${r.clv.toFixed(2)}">صافي تقديري: ${r.estMoneyFlow >= 0 ? '+' : ''}${formatCompact(r.estMoneyFlow)}</div>`
+            : '';
+          const rvolCell = (Number.isFinite(r.rvolRatio)
+            ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-bold tabular-nums ${r.rvolRatio >= 1.5 ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}" title="مقارنة بالوسيط (Median) لآخر 10 جلسات">${r.rvolRatio.toFixed(2)}x</span>`
+            : '<span class="text-slate-400">—</span>') + mktSub + vsaBadge + estFlowSub;
+          return `
           <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
             <td class="py-2.5 px-2 tabular-nums text-slate-600 dark:text-slate-300 font-semibold">${escapeHtml(r.date)}</td>
-            <td class="py-2.5 px-2">
+            <td class="py-2.5 px-2 whitespace-nowrap">
+              <button class="text-sm leading-none ml-1 transition ${fav ? 'text-amber-400' : 'text-slate-300 dark:text-slate-600 hover:text-amber-400'}" title="تثبيت في المفضلة" data-toggle-fav="${escapeHtml(r.symbol)}">${fav ? '★' : '☆'}</button>
               <button class="font-extrabold text-indigo-600 dark:text-indigo-400 hover:underline" data-open-stock="${escapeHtml(r.symbol)}">${escapeHtml(r.symbol)}</button>
             </td>
             <td class="py-2.5 px-2 tabular-nums font-bold">${formatNum(r.trades)}</td>
             <td class="py-2.5 px-2 tabular-nums font-bold text-emerald-700 dark:text-emerald-400">${formatMoney(r.value)}</td>
             <td class="py-2.5 px-2 tabular-nums font-semibold">${formatNum(r.volume)}</td>
-            <td class="py-2.5 px-2 tabular-nums">${formatMoney(r.avgTradeValue, true)}</td>
-            <td class="py-2.5 px-2 tabular-nums">${Number.isFinite(r.vwap) ? r.vwap.toFixed(2) : '—'}</td>
+            <td class="py-2.5 px-2 tabular-nums">${formatMoney(r.avgTradeValue, true)}${flowBadge}</td>
+            <td class="py-2.5 px-2 tabular-nums">${Number.isFinite(r.vwap) ? r.vwap.toFixed(2) : '—'}${closeVwapSub}</td>
+            <td class="py-2.5 px-2">${rvolCell}</td>
             <td class="py-2.5 px-2">${deltaBadge(r.valueChangePct)}</td>
-            <td class="py-2.5 px-2 text-center">
+            <td class="py-2.5 px-2 text-center whitespace-nowrap">
+              <button class="p-1 rounded-lg hover:bg-indigo-50 dark:hover:bg-indigo-900/30 text-slate-400 hover:text-indigo-600 transition" title="تعديل السجل" data-edit-id="${escapeHtml(r.id)}">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+              </button>
               <button class="p-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-900/30 text-slate-400 hover:text-rose-600 transition" title="حذف السجل" data-delete-id="${escapeHtml(r.id)}">
                 <i data-lucide="trash-2" class="w-4 h-4"></i>
               </button>
             </td>
           </tr>
-        `).join('');
+        `;
+        }).join('');
       }
 
       tbody.querySelectorAll('[data-open-stock]').forEach(el => {
         el.addEventListener('click', () => openStockModal(el.getAttribute('data-open-stock')));
+      });
+      tbody.querySelectorAll('[data-toggle-fav]').forEach(el => {
+        el.addEventListener('click', () => toggleWatchlist(el.getAttribute('data-toggle-fav')));
+      });
+      tbody.querySelectorAll('[data-edit-id]').forEach(el => {
+        el.addEventListener('click', () => openEditSessionModal(el.getAttribute('data-edit-id')));
       });
       tbody.querySelectorAll('[data-delete-id]').forEach(el => {
         el.addEventListener('click', () => {
@@ -2085,64 +2436,229 @@ const dates = Object.keys(byDate).sort((a, b) => parseLooseDate(a) - parseLooseD
       if (window.lucide) lucide.createIcons();
     }
 
-    function renderCompareTab() {
-      const dateA = document.getElementById('compareDateA').value;
-      const dateB = document.getElementById('compareDateB').value;
-      const tbody = document.getElementById('compareTableBody');
-      const ctx = document.getElementById('compareChart').getContext('2d');
+    function aggregatePeriodRecords(records, useDailyAvg = false) {
+      const grouped = {};
+      for (const r of records) {
+        const key = normalizeSymKey(r.symbol);
+        if (!grouped[key]) grouped[key] = { symbol: key, trades: 0, value: 0, volume: 0, dates: new Set() };
+        grouped[key].trades += r.trades;
+        grouped[key].value += r.value;
+        grouped[key].volume += r.volume;
+        grouped[key].dates.add(r.date);
+      }
+      const out = {};
+      for (const [k, g] of Object.entries(grouped)) {
+        const days = g.dates.size || 1;
+        const div = useDailyAvg ? days : 1;
+        out[k] = {
+          symbol: g.symbol,
+          days,
+          trades: g.trades / div,
+          value: g.value / div,
+          volume: g.volume / div,
+          avgTrade: g.trades > 0 ? g.value / g.trades : 0,
+          vwap: g.volume > 0 ? g.value / g.volume : NaN,
+        };
+      }
+      return out;
+    }
 
-      if (!dateA || !dateB) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-500">لا توجد جلسات كافية للمقارنة.</td></tr>`;
-        if (charts.compare) charts.compare.destroy();
+    function applyComparePreset(count) {
+      const datesDesc = getUniqueDatesDesc();
+      if (datesDesc.length < 2) {
+        showToast('أضف جلستين على الأقل لاستخدام المقارنة الدورية', 'info');
         return;
       }
-
-      const mapA = {};
-      const mapB = {};
-      for (const r of state.records) {
-        if (r.date === dateA) mapA[r.symbol] = r;
-        if (r.date === dateB) mapB[r.symbol] = r;
+      const n = Math.min(count, Math.max(1, Math.floor(datesDesc.length / 2)));
+      const periodB = datesDesc.slice(0, n);
+      const periodA = datesDesc.slice(n, n * 2);
+      if (periodA.length === 0) {
+        showToast('عدد الجلسات المسجلة غير كافٍ لهذه الفترة', 'info');
+        return;
       }
-      const allSymbols = [...new Set([...Object.keys(mapA), ...Object.keys(mapB)])].sort();
+      state.cmpMode = 'range';
+      document.getElementById('cmpSingleControls').classList.add('hidden');
+      document.getElementById('cmpRangeControls').classList.remove('hidden');
+      document.querySelectorAll('.cmp-mode-btn').forEach(b => {
+        const active = b.getAttribute('data-cmp-mode') === 'range';
+        b.className = active
+          ? 'cmp-mode-btn px-3 py-1.5 rounded-md bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm'
+          : 'cmp-mode-btn px-3 py-1.5 rounded-md text-slate-600 dark:text-slate-300';
+      });
+      document.getElementById('cmpRangeBStart').value = periodB[periodB.length - 1];
+      document.getElementById('cmpRangeBEnd').value = periodB[0];
+      document.getElementById('cmpRangeAStart').value = periodA[periodA.length - 1];
+      document.getElementById('cmpRangeAEnd').value = periodA[0];
+      renderCompareTab();
+    }
 
-      const compData = allSymbols.map(symbol => {
-        const a = mapA[symbol] || { trades: 0, value: 0, volume: 0 };
-        const b = mapB[symbol] || { trades: 0, value: 0, volume: 0 };
-        const trdPct = a.trades > 0 ? ((b.trades - a.trades) / a.trades) * 100 : NaN;
-        const valPct = a.value > 0 ? ((b.value - a.value) / a.value) * 100 : NaN;
-        const volPct = a.volume > 0 ? ((b.volume - a.volume) / a.volume) * 100 : NaN;
-        return { symbol, a, b, trdPct, valPct, volPct };
-      }).sort((x, y) => y.b.value - x.b.value);
+    function renderCompareTab() {
+      const tbody = document.getElementById('compareTableBody');
+      const kpiBox = document.getElementById('cmpSummaryKpis');
+      const ctx = document.getElementById('compareChart').getContext('2d');
 
-      tbody.innerHTML = compData.map(c => `
-        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-          <td class="py-2.5 px-2 font-extrabold">${escapeHtml(c.symbol)}</td>
-          <td class="py-2.5 px-2 tabular-nums">${formatNum(c.a.trades)}</td>
-          <td class="py-2.5 px-2 tabular-nums font-bold">${formatNum(c.b.trades)}</td>
-          <td class="py-2.5 px-2">${deltaBadge(c.trdPct)}</td>
-          <td class="py-2.5 px-2 tabular-nums font-bold text-emerald-700 dark:text-emerald-400">${formatMoney(c.b.value, true)}</td>
-          <td class="py-2.5 px-2">${deltaBadge(c.valPct)}</td>
-          <td class="py-2.5 px-2">${deltaBadge(c.volPct)}</td>
-        </tr>
-      `).join('');
+      let recsA = [];
+      let recsB = [];
+      let labelA = '';
+      let labelB = '';
+      const useAvg = state.cmpMode === 'range' && document.getElementById('cmpUseDailyAvg').checked;
 
+      if (state.cmpMode === 'single') {
+        const dateA = document.getElementById('compareDateA').value;
+        const dateB = document.getElementById('compareDateB').value;
+        if (!dateA || !dateB) {
+          tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-500">لا توجد جلسات كافية للمقارنة.</td></tr>`;
+          if (kpiBox) kpiBox.innerHTML = '';
+          if (charts.compare) charts.compare.destroy();
+          return;
+        }
+        recsA = state.records.filter(r => r.date === dateA);
+        recsB = state.records.filter(r => r.date === dateB);
+        labelA = dateA;
+        labelB = dateB;
+      } else {
+        const aS = document.getElementById('cmpRangeAStart').value;
+        const aE = document.getElementById('cmpRangeAEnd').value;
+        const bS = document.getElementById('cmpRangeBStart').value;
+        const bE = document.getElementById('cmpRangeBEnd').value;
+        const tAS = parseLooseDateMs(aS), tAE = parseLooseDateMs(aE);
+        const tBS = parseLooseDateMs(bS), tBE = parseLooseDateMs(bE);
+        recsA = state.records.filter(r => { const t = parseLooseDateMs(r.date); return t >= tAS && t <= tAE; });
+        recsB = state.records.filter(r => { const t = parseLooseDateMs(r.date); return t >= tBS && t <= tBE; });
+        labelA = `${aS} ← ${aE}`;
+        labelB = `${bS} ← ${bE}`;
+      }
+
+      const mapA = aggregatePeriodRecords(recsA, useAvg);
+      const mapB = aggregatePeriodRecords(recsB, useAvg);
+      const allSymbols = [...new Set([...Object.keys(mapA), ...Object.keys(mapB)])];
+
+      const pct = (b, a) => (Number.isFinite(a) && a > 0 && Number.isFinite(b)) ? ((b - a) / a) * 100 : NaN;
+
+      let compData = allSymbols.map(symbol => {
+        const a = mapA[symbol] || { trades: 0, value: 0, volume: 0, avgTrade: 0, vwap: NaN };
+        const b = mapB[symbol] || { trades: 0, value: 0, volume: 0, avgTrade: 0, vwap: NaN };
+        const valPct = pct(b.value, a.value);
+        const trdPct = pct(b.trades, a.trades);
+        const volPct = pct(b.volume, a.volume);
+        const avgTradePct = pct(b.avgTrade, a.avgTrade);
+        const vwapPct = (Number.isFinite(a.vwap) && a.vwap > 0 && Number.isFinite(b.vwap)) ? ((b.vwap - a.vwap) / a.vwap) * 100 : NaN;
+
+        let momentum = '<span class="text-slate-400 text-[11px]">محايد</span>';
+        if (Number.isFinite(valPct) && valPct >= 15 && Number.isFinite(vwapPct) && vwapPct > 0.5) {
+          momentum = '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">زخم شرائي</span>';
+        } else if (Number.isFinite(valPct) && valPct >= 15 && Number.isFinite(vwapPct) && vwapPct < -0.5) {
+          momentum = '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300">ضغط بيعي</span>';
+        } else if (Number.isFinite(avgTradePct) && avgTradePct >= 30 && Number.isFinite(valPct) && valPct > 0) {
+          momentum = '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300">صفقات كبرى</span>';
+        }
+        return {
+          symbol, a, b,
+          valB: b.value, valPct, trdPct, volPct, avgTradePct, vwapPct, momentum,
+        };
+      });
+
+      // Summary KPIs across full comparison
+      const totValA = Object.values(mapA).reduce((s, x) => s + x.value, 0);
+      const totValB = Object.values(mapB).reduce((s, x) => s + x.value, 0);
+      const totTrdA = Object.values(mapA).reduce((s, x) => s + x.trades, 0);
+      const totTrdB = Object.values(mapB).reduce((s, x) => s + x.trades, 0);
+      const topValGain = [...compData].filter(c => Number.isFinite(c.valPct)).sort((x, y) => y.valPct - x.valPct)[0];
+      const topAvgGain = [...compData].filter(c => Number.isFinite(c.avgTradePct)).sort((x, y) => y.avgTradePct - x.avgTradePct)[0];
+      if (kpiBox) {
+        kpiBox.innerHTML = `
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+            <div class="text-[11px] text-slate-500">تغير إجمالي القيمة ${useAvg ? '(متوسط يومي)' : ''}</div>
+            <div class="font-extrabold text-sm tabular-nums mt-0.5">${formatMoney(totValB, true)}</div>
+            <div class="mt-1">${deltaBadge(pct(totValB, totValA))}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+            <div class="text-[11px] text-slate-500">تغير إجمالي العمليات</div>
+            <div class="font-extrabold text-sm tabular-nums mt-0.5">${formatNum(Math.round(totTrdB))} عملية</div>
+            <div class="mt-1">${deltaBadge(pct(totTrdB, totTrdA))}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900">
+            <div class="text-[11px] text-emerald-700 dark:text-emerald-300">أكبر قفزة في السيولة</div>
+            <div class="font-extrabold text-sm mt-0.5">${topValGain ? escapeHtml(topValGain.symbol) : '—'}</div>
+            <div class="mt-1">${topValGain ? deltaBadge(topValGain.valPct) : '—'}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-purple-50/70 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-900">
+            <div class="text-[11px] text-purple-700 dark:text-purple-300">أكبر قفزة بمتوسط العملية</div>
+            <div class="font-extrabold text-sm mt-0.5">${topAvgGain ? escapeHtml(topAvgGain.symbol) : '—'}</div>
+            <div class="mt-1">${topAvgGain ? deltaBadge(topAvgGain.avgTradePct) : '—'}</div>
+          </div>
+        `;
+      }
+
+      // Filter by search & watchlist
+      const q = (document.getElementById('cmpSearchInput')?.value || '').trim().toLowerCase();
+      compData = compData.filter(c => {
+        if (state.cmpFavOnly && !isInWatchlist(c.symbol)) return false;
+        if (q && !c.symbol.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      // Sort table
+      const sk = state.cmpSortKey;
+      const sd = state.cmpSortDir === 'asc' ? 1 : -1;
+      compData.sort((x, y) => {
+        const vx = x[sk], vy = y[sk];
+        if (typeof vx === 'string') return vx.localeCompare(vy) * sd;
+        const nx = Number.isFinite(vx) ? vx : -Infinity;
+        const ny = Number.isFinite(vy) ? vy : -Infinity;
+        return (nx - ny) * sd;
+      });
+
+      if (compData.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-500">لا توجد نتائج مطابقة للفترة أو الفلتر المحدد.</td></tr>`;
+      } else {
+        tbody.innerHTML = compData.map(c => {
+          const fav = isInWatchlist(c.symbol);
+          return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+            <td class="py-2.5 px-2 whitespace-nowrap">
+              <span class="text-xs ml-1 ${fav ? 'text-amber-400' : 'text-slate-300 dark:text-slate-600'}">${fav ? '★' : '☆'}</span>
+              <button class="font-extrabold text-indigo-600 dark:text-indigo-400 hover:underline" data-cmp-open="${escapeHtml(c.symbol)}">${escapeHtml(c.symbol)}</button>
+            </td>
+            <td class="py-2.5 px-2 tabular-nums font-bold text-emerald-700 dark:text-emerald-400">${formatMoney(c.b.value, true)}</td>
+            <td class="py-2.5 px-2">${deltaBadge(c.valPct)}</td>
+            <td class="py-2.5 px-2">${deltaBadge(c.trdPct)}</td>
+            <td class="py-2.5 px-2">${deltaBadge(c.volPct)}</td>
+            <td class="py-2.5 px-2">${deltaBadge(c.avgTradePct)}</td>
+            <td class="py-2.5 px-2">${deltaBadge(c.vwapPct)}</td>
+            <td class="py-2.5 px-2">${c.momentum}</td>
+          </tr>`;
+        }).join('');
+        tbody.querySelectorAll('[data-cmp-open]').forEach(el => {
+          el.addEventListener('click', () => openStockModal(el.getAttribute('data-cmp-open')));
+        });
+      }
+
+      // Render multi-metric bar chart
+      const metric = state.cmpMetric || 'value';
+      const metricNames = {
+        value: `القيمة (${state.currency})`,
+        trades: 'عدد العمليات',
+        volume: 'كمية الأسهم',
+        avgTrade: `متوسط العملية (${state.currency})`,
+      };
+      const chartSubset = [...compData].sort((x, y) => y.b[metric] - x.b[metric]).slice(0, 10);
       const { text, grid } = getChartColors();
       if (charts.compare) charts.compare.destroy();
-      const chartSubset = compData.slice(0, 10);
       charts.compare = new Chart(ctx, {
         type: 'bar',
         data: {
           labels: chartSubset.map(c => c.symbol),
           datasets: [
-            { label: `القيمة (${dateA})`, data: chartSubset.map(c => c.a.value), backgroundColor: '#94a3b8', borderRadius: 6 },
-            { label: `القيمة (${dateB})`, data: chartSubset.map(c => c.b.value), backgroundColor: '#4f46e5', borderRadius: 6 },
+            { label: `${metricNames[metric]} (${labelA})`, data: chartSubset.map(c => c.a[metric]), backgroundColor: '#94a3b8', borderRadius: 6 },
+            { label: `${metricNames[metric]} (${labelB})`, data: chartSubset.map(c => c.b[metric]), backgroundColor: '#4f46e5', borderRadius: 6 },
           ]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
           plugins: {
-            tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${formatMoney(c.raw, true)}` } }
+            tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${formatNum(Math.round(c.raw))}` } }
           },
           scales: {
             x: { ticks: { color: text, font: { family: 'Cairo', weight: '700' } }, grid: { display: false } },
@@ -2152,15 +2668,72 @@ const dates = Object.keys(byDate).sort((a, b) => parseLooseDate(a) - parseLooseD
       });
     }
 
-    function openStockModal(symbol) {
-      const normSym = String(symbol || '').trim().toUpperCase();
-const history = state.records
-  .filter(r => String(r.symbol || '').trim().toUpperCase() === normSym)
-  .sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
-      if (history.length === 0) return;
+    function renderModalCumulativeVwap(history) {
+      const box = document.getElementById('modalCumVwapBox');
+      if (!box) return;
+      const win = state.modalCumWin;
+      const slice = win > 0 ? history.slice(-win) : history;
+      const sumVal = slice.reduce((s, r) => s + r.value, 0);
+      const sumVol = slice.reduce((s, r) => s + r.volume, 0);
+      const cumVwap = sumVol > 0 ? sumVal / sumVol : NaN;
+      const vwaps = slice.filter(r => r.volume > 0).map(r => r.value / r.volume);
+      const minVwap = vwaps.length ? Math.min(...vwaps) : NaN;
+      const maxVwap = vwaps.length ? Math.max(...vwaps) : NaN;
+      const label = win > 0 ? `آخر ${slice.length} جلسات` : `كل الجلسات (${slice.length})`;
+      const clvRows = slice.map(r => ({ mf: calcClv(r) * r.value, val: r.value })).filter(x => Number.isFinite(x.mf));
+      const cmfDenom = clvRows.reduce((s, x) => s + x.val, 0);
+      const cmf = cmfDenom > 0 ? (clvRows.reduce((s, x) => s + x.mf, 0) / cmfDenom) : NaN;
+      const cmfBadge = Number.isFinite(cmf)
+        ? `<div class="p-2 rounded-lg bg-white dark:bg-slate-900 border border-indigo-100 dark:border-slate-800 col-span-2 sm:col-span-3 flex items-center justify-between text-xs">
+            <span class="text-slate-500 font-bold">مؤشر تدفق السيولة التقديري (CMF · ${label}):</span>
+            <span class="font-extrabold tabular-nums ${cmf >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${cmf >= 0 ? '+' : ''}${(cmf * 100).toFixed(1)}% (${cmf >= 0.1 ? 'يميل للتجميع / سيولة داخلة' : cmf <= -0.1 ? 'يميل للتصريف / سيولة خارجة' : 'متوازن'})</span>
+          </div>`
+        : '';
+      box.innerHTML = `
+        <div class="p-2 rounded-lg bg-white dark:bg-slate-900 border border-indigo-100 dark:border-slate-800">
+          <div class="text-[10px] text-slate-500">VWAP التراكمي (${label})</div>
+          <div class="font-extrabold text-sm text-indigo-700 dark:text-indigo-300 tabular-nums">${Number.isFinite(cumVwap) ? cumVwap.toFixed(2) : '—'}</div>
+        </div>
+        <div class="p-2 rounded-lg bg-white dark:bg-slate-900 border border-indigo-100 dark:border-slate-800">
+          <div class="text-[10px] text-slate-500">نطاق الدعم / المقاومة للسيولة</div>
+          <div class="font-extrabold text-sm tabular-nums">${Number.isFinite(minVwap) ? `${minVwap.toFixed(2)} – ${maxVwap.toFixed(2)}` : '—'}</div>
+        </div>
+        <div class="p-2 rounded-lg bg-white dark:bg-slate-900 border border-indigo-100 dark:border-slate-800 col-span-2 sm:col-span-1">
+          <div class="text-[10px] text-slate-500">سيولة الفترة المحددة</div>
+          <div class="font-extrabold text-sm text-emerald-700 dark:text-emerald-400 tabular-nums">${formatMoney(sumVal, true)}</div>
+        </div>
+        ${cmfBadge}
+      `;
+    }
 
-      document.getElementById('modalStockTitle').textContent = `التاريخ الدوري للسهم: ${symbol}`;
+    function openEditSessionModal(recordId) {
+      const rec = state.records.find(r => r.id === recordId);
+      if (!rec) return;
+      document.getElementById('editSessionId').value = rec.id;
+      document.getElementById('editSessionDate').value = rec.date;
+      document.getElementById('editSessionSymbol').value = rec.symbol;
+      document.getElementById('editSessionTrades').value = formatCommaInput(rec.trades);
+      document.getElementById('editSessionValue').value = formatCommaInput(rec.value);
+      document.getElementById('editSessionVolume').value = formatCommaInput(rec.volume);
+      document.getElementById('editSessionClose').value = rec.close !== null && rec.close !== undefined ? String(rec.close) : '';
+      document.getElementById('editSessionOpen').value = rec.open !== null && rec.open !== undefined ? String(rec.open) : '';
+      document.getElementById('editSessionHigh').value = rec.high !== null && rec.high !== undefined ? String(rec.high) : '';
+      document.getElementById('editSessionLow').value = rec.low !== null && rec.low !== undefined ? String(rec.low) : '';
+      document.getElementById('editSessionModal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function openStockModal(symbol) {
+      const normSym = normalizeSymKey(symbol);
+      const history = state.records
+        .filter(r => normalizeSymKey(r.symbol) === normSym)
+        .sort((a, b) => parseLooseDateMs(a.date) - parseLooseDateMs(b.date));
+      if (history.length === 0) return;
+      state.activeModalSymbol = normSym;
+
+      document.getElementById('modalStockTitle').textContent = `التاريخ الدوري للسهم: ${normSym}`;
       document.getElementById('modalStockSubtitle').textContent = `إجمالي ${history.length} جلسة مسجلة`;
+      renderModalCumulativeVwap(history);
 
       const sumVal = history.reduce((s, r) => s + r.value, 0);
       const sumVol = history.reduce((s, r) => s + r.volume, 0);
@@ -2174,16 +2747,32 @@ const history = state.records
         <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800"><div class="text-[11px] text-slate-500">متوسط القيمة/جلسة</div><div class="font-extrabold text-sm tabular-nums">${formatMoney(avgVal, true)}</div></div>
       `;
 
-      document.getElementById('modalHistoryBody').innerHTML = [...history].reverse().map(r => `
+      document.getElementById('modalHistoryBody').innerHTML = [...history].reverse().map(r => {
+        const vwap = r.volume > 0 ? r.value / r.volume : NaN;
+        const cDiff = (Number.isFinite(r.close) && r.close > 0 && Number.isFinite(vwap) && vwap > 0)
+          ? ((r.close - vwap) / vwap) * 100
+          : NaN;
+        return `
         <tr>
           <td class="py-2 px-3 tabular-nums font-semibold">${r.date}</td>
           <td class="py-2 px-3 tabular-nums">${formatNum(r.trades)}</td>
           <td class="py-2 px-3 tabular-nums font-bold text-emerald-700 dark:text-emerald-400">${formatMoney(r.value, true)}</td>
           <td class="py-2 px-3 tabular-nums">${formatNum(r.volume)}</td>
           <td class="py-2 px-3 tabular-nums">${r.trades > 0 ? formatMoney(r.value / r.trades, true) : '—'}</td>
-          <td class="py-2 px-3 tabular-nums">${r.volume > 0 ? (r.value / r.volume).toFixed(2) : '—'}</td>
+          <td class="py-2 px-3 tabular-nums">${Number.isFinite(vwap) ? vwap.toFixed(2) : '—'}</td>
+          <td class="py-2 px-3 tabular-nums">${Number.isFinite(cDiff) ? `<span class="font-bold ${cDiff >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${r.close.toFixed(2)} (${cDiff >= 0 ? '+' : ''}${cDiff.toFixed(1)}%)</span>` : '—'}</td>
+          <td class="py-2 px-3 text-center">
+            <button type="button" class="p-1 rounded hover:bg-indigo-50 dark:hover:bg-indigo-900/30 text-slate-400 hover:text-indigo-600" data-modal-edit-id="${escapeHtml(r.id)}" title="تعديل الجلسة">
+              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            </button>
+          </td>
         </tr>
-      `).join('');
+      `;
+      }).join('');
+      document.getElementById('modalHistoryBody').querySelectorAll('[data-modal-edit-id]').forEach(el => {
+        el.addEventListener('click', () => openEditSessionModal(el.getAttribute('data-modal-edit-id')));
+      });
+      if (window.lucide) lucide.createIcons();
 
       document.getElementById('stockModal').classList.remove('hidden');
 
@@ -2389,9 +2978,15 @@ const history = state.records
       if (volume >= 0) used.push(volume);
       const date = findIdx([/date|session|تاريخ|جلسة/], used);
       if (date >= 0) used.push(date);
-      const close = findIdx([/close|price|last|إغلاق|اغلاق|سعر/], used);
+      const close = findIdx([/close|last|إغلاق|اغلاق/], used);
+      if (close >= 0) used.push(close);
+      const open = findIdx([/open|فتح|افتتاح/], used);
+      if (open >= 0) used.push(open);
+      const high = findIdx([/high|أعلى|اعلى|قمة/], used);
+      if (high >= 0) used.push(high);
+      const low = findIdx([/low|أدنى|ادنى|قاع/], used);
 
-      return { symbol, trades, value, volume, date, close };
+      return { symbol, trades, value, volume, date, close, open, high, low };
     }
 
     function openExtractionPreview(rawRows) {
@@ -2417,7 +3012,7 @@ const history = state.records
       const opts = '<option value="-1">— غير محدد —</option>' +
         headers.map((h, i) => `<option value="${i}">${escapeHtml(h)}</option>`).join('');
 
-      const ids = ['mapSymbol', 'mapTrades', 'mapValue', 'mapVolume', 'mapDate', 'mapClose'];
+      const ids = ['mapSymbol', 'mapTrades', 'mapValue', 'mapVolume', 'mapDate', 'mapClose', 'mapOpen', 'mapHigh', 'mapLow'];
       ids.forEach(id => { document.getElementById(id).innerHTML = opts; });
 
       const detected = autoDetectMapping(headers);
@@ -2427,6 +3022,9 @@ const history = state.records
       document.getElementById('mapVolume').value = String(detected.volume);
       document.getElementById('mapDate').value = String(detected.date);
       document.getElementById('mapClose').value = String(detected.close);
+      document.getElementById('mapOpen').value = String(detected.open);
+      document.getElementById('mapHigh').value = String(detected.high);
+      document.getElementById('mapLow').value = String(detected.low);
 
       const dataCount = hasHeader ? Math.max(0, state.activeRawRows.length - 1) : state.activeRawRows.length;
       document.getElementById('previewStats').textContent = `تم استخراج ${dataCount} صف · ${maxCols} أعمدة — راجع ربط الأعمدة أدناه ثم اضغط استيراد.`;
@@ -2444,6 +3042,9 @@ const history = state.records
       const iVol = parseInt(document.getElementById('mapVolume').value, 10);
       const iDat = parseInt(document.getElementById('mapDate').value, 10);
       const iCls = parseInt(document.getElementById('mapClose').value, 10);
+      const iOpn = parseInt(document.getElementById('mapOpen').value, 10);
+      const iHgh = parseInt(document.getElementById('mapHigh').value, 10);
+      const iLow = parseInt(document.getElementById('mapLow').value, 10);
 
       const parsed = [];
       for (const r of rows) {
@@ -2455,8 +3056,11 @@ const history = state.records
         const volume = iVol >= 0 ? parseSmartNumber(r[iVol]) : NaN;
         const date = forceDate ? defaultDate : (iDat >= 0 ? parseSmartDate(r[iDat], defaultDate) : defaultDate);
         const close = iCls >= 0 ? parseSmartNumber(r[iCls]) : NaN;
+        const open = iOpn >= 0 ? parseSmartNumber(r[iOpn]) : NaN;
+        const high = iHgh >= 0 ? parseSmartNumber(r[iHgh]) : NaN;
+        const low = iLow >= 0 ? parseSmartNumber(r[iLow]) : NaN;
         const valid = Boolean(symbol) && Number.isFinite(trades) && Number.isFinite(value) && Number.isFinite(volume);
-        parsed.push({ date, symbol, originalSymbol: resolved.original, converted: resolved.converted, trades, value, volume, close: Number.isFinite(close) ? close : null, valid });
+        parsed.push({ date, symbol, originalSymbol: resolved.original, converted: resolved.converted, trades, value, volume, close: Number.isFinite(close) ? close : null, open: Number.isFinite(open) ? open : null, high: Number.isFinite(high) ? high : null, low: Number.isFinite(low) ? low : null, valid });
       }
       return parsed;
     }
@@ -2509,6 +3113,9 @@ const history = state.records
           value: row.value,
           volume: Math.round(row.volume),
           close: row.close,
+          open: row.open ?? null,
+          high: row.high ?? null,
+          low: row.low ?? null,
         };
         if (existingIdx >= 0) {
           if (mode === 'replace') {
@@ -2600,7 +3207,7 @@ const history = state.records
     }
 
     function exportCsv() {
-      const header = ['التاريخ', 'السهم', 'عدد العمليات', 'القيمة النقدية', 'كمية الأسهم', 'سعر الإغلاق', 'متوسط قيمة العملية', 'متوسط السعر VWAP'];
+      const header = ['التاريخ', 'السهم', 'عدد العمليات', 'القيمة النقدية', 'كمية الأسهم', 'الفتح', 'الأعلى', 'الأدنى', 'سعر الإغلاق', 'متوسط قيمة العملية', 'متوسط السعر VWAP'];
       const lines = [header.join(',')];
       const sorted = [...state.records].sort((a, b) => b.date.localeCompare(a.date));
       for (const r of sorted) {
@@ -2612,6 +3219,9 @@ const history = state.records
           r.trades,
           r.value,
           r.volume,
+          r.open ?? '',
+          r.high ?? '',
+          r.low ?? '',
           r.close ?? '',
           avgTrd,
           vwap,
@@ -3046,7 +3656,7 @@ const history = state.records
       });
 
       // Column mapping live preview updates
-      ['mapSymbol', 'mapTrades', 'mapValue', 'mapVolume', 'mapDate', 'mapClose', 'defaultImportDate'].forEach(id => {
+      ['mapSymbol', 'mapTrades', 'mapValue', 'mapVolume', 'mapDate', 'mapClose', 'mapOpen', 'mapHigh', 'mapLow', 'defaultImportDate'].forEach(id => {
         document.getElementById(id).addEventListener('change', renderPreviewTable);
       });
       document.getElementById('firstRowIsHeader').addEventListener('change', () => {
@@ -3061,23 +3671,91 @@ const history = state.records
         const mode = document.getElementById('duplicateMode').value;
         commitImport(valid, mode);
       });
-// تحويل رمز السهم لحروف كبيرة تلقائياً
-document.getElementById('manualSymbol').addEventListener('input', (e) => {
-  const pos = e.target.selectionStart;
-  e.target.value = e.target.value.toUpperCase();
-  if (pos !== null) e.target.setSelectionRange(pos, pos);
-});
 
-// إضافة فواصل الآلاف والملايين أثناء الكتابة
-['manualTrades', 'manualValue', 'manualVolume'].forEach((id) => {
-  document.getElementById(id).addEventListener('input', (e) => {
-    const raw = normalizeDigits(e.target.value).replace(/[^\d.]/g, '');
-    if (!raw) { e.target.value = ''; return; }
-    const parts = raw.split('.');
-    const intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    e.target.value = parts.length > 1 ? `${intPart}.${parts.slice(1).join('')}` : intPart;
-  });
-});
+      // Live uppercase & comma formatting (Manual Entry + Edit Modal)
+      ['manualSymbol', 'editSessionSymbol'].forEach(id => {
+        document.getElementById(id).addEventListener('input', (e) => {
+          e.target.value = e.target.value.toUpperCase();
+        });
+      });
+      ['manualTrades', 'manualValue', 'manualVolume', 'editSessionTrades', 'editSessionValue', 'editSessionVolume'].forEach(id => {
+        document.getElementById(id).addEventListener('input', (e) => {
+          e.target.value = formatCommaInput(e.target.value);
+        });
+      });
+
+      // Watchlist & Anomaly quick filters
+      const wlBtn = document.getElementById('filterWatchlistBtn');
+      const anBtn = document.getElementById('filterAnomalyBtn');
+      wlBtn.addEventListener('click', () => {
+        state.onlyWatchlist = !state.onlyWatchlist;
+        wlBtn.classList.toggle('bg-amber-100', state.onlyWatchlist);
+        wlBtn.classList.toggle('text-amber-800', state.onlyWatchlist);
+        wlBtn.classList.toggle('border-amber-400', state.onlyWatchlist);
+        renderSessionsTable();
+      });
+      anBtn.addEventListener('click', () => {
+        state.onlyAnomaly = !state.onlyAnomaly;
+        anBtn.classList.toggle('bg-indigo-100', state.onlyAnomaly);
+        anBtn.classList.toggle('text-indigo-800', state.onlyAnomaly);
+        anBtn.classList.toggle('border-indigo-400', state.onlyAnomaly);
+        renderSessionsTable();
+      });
+
+      // Cumulative VWAP window selector inside Stock Modal
+      document.querySelectorAll('.cum-win-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.modalCumWin = parseInt(btn.getAttribute('data-cum-win'), 10);
+          document.querySelectorAll('.cum-win-btn').forEach(b => {
+            b.className = b === btn
+              ? 'cum-win-btn px-2 py-0.5 rounded-md bg-indigo-600 text-white'
+              : 'cum-win-btn px-2 py-0.5 rounded-md text-slate-600 dark:text-slate-300';
+          });
+          if (state.activeModalSymbol) {
+            const hist = state.records
+              .filter(r => normalizeSymKey(r.symbol) === state.activeModalSymbol)
+              .sort((a, b) => parseLooseDateMs(a.date) - parseLooseDateMs(b.date));
+            renderModalCumulativeVwap(hist);
+          }
+        });
+      });
+
+      // Edit Session Modal events
+      const editModal = document.getElementById('editSessionModal');
+      document.getElementById('closeEditSessionModal').addEventListener('click', () => editModal.classList.add('hidden'));
+      document.getElementById('cancelEditSessionBtn').addEventListener('click', () => editModal.classList.add('hidden'));
+      editModal.addEventListener('click', (e) => {
+        if (e.target.id === 'editSessionModal') editModal.classList.add('hidden');
+      });
+      document.getElementById('editSessionForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('editSessionId').value;
+        const idx = state.records.findIndex(r => r.id === id);
+        if (idx < 0) return;
+        const date = document.getElementById('editSessionDate').value;
+        const symbol = normalizeSymKey(resolveSymbolAlias(document.getElementById('editSessionSymbol').value).symbol);
+        const trades = parseSmartNumber(document.getElementById('editSessionTrades').value);
+        const value = parseSmartNumber(document.getElementById('editSessionValue').value);
+        const volume = parseSmartNumber(document.getElementById('editSessionVolume').value);
+        const parseOpt = (id) => { const v = document.getElementById(id).value.trim(); if (!v) return null; const n = parseSmartNumber(v); return Number.isFinite(n) ? n : null; };
+        const close = parseOpt('editSessionClose');
+        const open = parseOpt('editSessionOpen');
+        const high = parseOpt('editSessionHigh');
+        const low = parseOpt('editSessionLow');
+        if (!date || !symbol || !Number.isFinite(trades) || !Number.isFinite(value) || !Number.isFinite(volume)) {
+          showToast('تأكد من صحة جميع الأرقام والحقول المطلوبة', 'error');
+          return;
+        }
+        state.records[idx] = { ...state.records[idx], date, symbol, trades: Math.round(trades), value, volume: Math.round(volume), close, open, high, low };
+        state.isDemo = false;
+        saveState();
+        renderAll();
+        editModal.classList.add('hidden');
+        if (!document.getElementById('stockModal').classList.contains('hidden')) {
+          openStockModal(symbol);
+        }
+        showToast(`تم تعديل جلسة ${symbol} (${date}) بنجاح`, 'success');
+      });
 
       // Manual single entry
       document.getElementById('manualEntryForm').addEventListener('submit', (e) => {
@@ -3085,22 +3763,76 @@ document.getElementById('manualSymbol').addEventListener('input', (e) => {
         const date = document.getElementById('manualDate').value || getTodayISO();
         const symbol = resolveSymbolAlias(document.getElementById('manualSymbol').value.trim()).symbol;
         const trades = parseSmartNumber(document.getElementById('manualTrades').value);
-const value = parseSmartNumber(document.getElementById('manualValue').value);
-const volume = parseSmartNumber(document.getElementById('manualVolume').value);
-        const closeRaw = document.getElementById('manualClose').value;
-        const close = closeRaw !== '' ? parseFloat(closeRaw) : null;
+        const value = parseSmartNumber(document.getElementById('manualValue').value);
+        const volume = parseSmartNumber(document.getElementById('manualVolume').value);
+        const parseManOpt = (id) => { const v = document.getElementById(id).value.trim(); if (!v) return null; const n = parseSmartNumber(v); return Number.isFinite(n) ? n : null; };
+        const close = parseManOpt('manualClose');
+        const open = parseManOpt('manualOpen');
+        const high = parseManOpt('manualHigh');
+        const low = parseManOpt('manualLow');
         if (!symbol || !Number.isFinite(trades) || !Number.isFinite(value) || !Number.isFinite(volume)) {
           showToast('تأكد من إدخال جميع الحقول المطلوبة بشكل صحيح', 'error');
           return;
         }
-        commitImport([{ date, symbol, trades, value, volume, close }], 'replace');
+        commitImport([{ date, symbol, trades, value, volume, close, open, high, low }], 'replace');
         e.target.reset();
         document.getElementById('manualDate').value = getTodayISO();
       });
 
-      // Compare selects
+      // Compare tab controls (single / range / presets / metrics / search / fav / sort)
       document.getElementById('compareDateA').addEventListener('change', renderCompareTab);
       document.getElementById('compareDateB').addEventListener('change', renderCompareTab);
+      ['cmpRangeAStart', 'cmpRangeAEnd', 'cmpRangeBStart', 'cmpRangeBEnd', 'cmpUseDailyAvg'].forEach(id => {
+        document.getElementById(id).addEventListener('change', renderCompareTab);
+      });
+      document.querySelectorAll('.cmp-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.cmpMode = btn.getAttribute('data-cmp-mode');
+          document.querySelectorAll('.cmp-mode-btn').forEach(b => {
+            b.className = b === btn
+              ? 'cmp-mode-btn px-3 py-1.5 rounded-md bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm'
+              : 'cmp-mode-btn px-3 py-1.5 rounded-md text-slate-600 dark:text-slate-300';
+          });
+          document.getElementById('cmpSingleControls').classList.toggle('hidden', state.cmpMode !== 'single');
+          document.getElementById('cmpRangeControls').classList.toggle('hidden', state.cmpMode !== 'range');
+          if (state.cmpMode === 'range' && !document.getElementById('cmpRangeBEnd').value) {
+            applyComparePreset(3);
+            return;
+          }
+          renderCompareTab();
+        });
+      });
+      document.querySelectorAll('.cmp-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => applyComparePreset(parseInt(btn.getAttribute('data-cmp-preset'), 10)));
+      });
+      document.querySelectorAll('.cmp-metric-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.cmpMetric = btn.getAttribute('data-cmp-metric');
+          document.querySelectorAll('.cmp-metric-btn').forEach(b => {
+            b.className = b === btn
+              ? 'cmp-metric-btn px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm'
+              : 'cmp-metric-btn px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300';
+          });
+          renderCompareTab();
+        });
+      });
+      document.getElementById('cmpSearchInput').addEventListener('input', renderCompareTab);
+      const cmpFavBtn = document.getElementById('cmpFavOnlyBtn');
+      cmpFavBtn.addEventListener('click', () => {
+        state.cmpFavOnly = !state.cmpFavOnly;
+        cmpFavBtn.classList.toggle('bg-amber-100', state.cmpFavOnly);
+        cmpFavBtn.classList.toggle('text-amber-800', state.cmpFavOnly);
+        cmpFavBtn.classList.toggle('border-amber-400', state.cmpFavOnly);
+        renderCompareTab();
+      });
+      document.querySelectorAll('th[data-cmp-sort]').forEach(th => {
+        th.addEventListener('click', () => {
+          const key = th.getAttribute('data-cmp-sort');
+          if (state.cmpSortKey === key) state.cmpSortDir = state.cmpSortDir === 'asc' ? 'desc' : 'asc';
+          else { state.cmpSortKey = key; state.cmpSortDir = 'desc'; }
+          renderCompareTab();
+        });
+      });
 
       // Modals
       // Alias Dictionary Modal events
