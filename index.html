@@ -507,6 +507,27 @@
           </button>
         </div>
 
+        <!-- Mobile Sort Control Bar (< 640px) -->
+        <div class="sm:hidden flex items-center gap-2">
+          <div class="flex items-center gap-1.5 flex-1 min-w-0">
+            <label for="mobileSortKey" class="text-[11px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">ترتيب حسب:</label>
+            <select id="mobileSortKey" class="h-9 flex-1 min-w-0 text-xs font-bold rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="date">التاريخ</option>
+              <option value="value">القيمة النقدية (الأعلى تداولاً)</option>
+              <option value="trades">عدد العمليات</option>
+              <option value="volume">كمية الأسهم</option>
+              <option value="avgTradeValue">متوسط العملية</option>
+              <option value="rvolRatio">السيولة النسبية (RVOL)</option>
+              <option value="valueChangePct">تغير القيمة %</option>
+              <option value="vwap">VWAP</option>
+              <option value="symbol">السهم / الرمز</option>
+            </select>
+          </div>
+          <button id="mobileSortDirBtn" type="button" class="h-9 inline-flex items-center justify-center gap-1 px-3 rounded-lg text-xs font-bold whitespace-nowrap bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-300 dark:border-indigo-800 shrink-0" title="تبديل اتجاه الترتيب">
+            <span id="mobileSortDirLabel">تنازلي ↓</span>
+          </button>
+        </div>
+
         <!-- Mobile-Native Card View (< 640px) -->
         <div id="sessionsMobileList" class="sm:hidden space-y-2.5"></div>
 
@@ -3074,6 +3095,10 @@ function jsonOut(obj) {
         }).join('');
       }
 
+      const mSortSel = document.getElementById('mobileSortKey');
+      if (mSortSel && mSortSel.value !== state.sortKey) mSortSel.value = state.sortKey;
+      const mSortDirLbl = document.getElementById('mobileSortDirLabel');
+      if (mSortDirLbl) mSortDirLbl.textContent = state.sortDir === 'asc' ? 'تصاعدي ↑' : 'تنازلي ↓';
       const mobileList = document.getElementById('sessionsMobileList');
       if (mobileList) {
         if (rows.length === 0) {
@@ -4656,6 +4681,21 @@ function jsonOut(obj) {
           flipBtn.classList.toggle('bg-teal-100', state.onlyFlip);
           flipBtn.classList.toggle('text-teal-800', state.onlyFlip);
           flipBtn.classList.toggle('border-teal-400', state.onlyFlip);
+          renderSessionsTable();
+        });
+      }
+      const mSortKey = document.getElementById('mobileSortKey');
+      if (mSortKey) {
+        mSortKey.addEventListener('change', () => {
+          state.sortKey = mSortKey.value;
+          state.sortDir = mSortKey.value === 'symbol' ? 'asc' : 'desc';
+          renderSessionsTable();
+        });
+      }
+      const mSortDirBtn = document.getElementById('mobileSortDirBtn');
+      if (mSortDirBtn) {
+        mSortDirBtn.addEventListener('click', () => {
+          state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
           renderSessionsTable();
         });
       }
