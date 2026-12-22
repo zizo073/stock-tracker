@@ -67,12 +67,47 @@
       to { opacity: 1; transform: translateY(0); }
     }
     .nav-tab.active {
-      background-color: #4f46e5;
+      background: linear-gradient(135deg, #4f46e5, #6366f1);
       color: #ffffff;
-      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+      box-shadow: 0 6px 16px -4px rgba(79, 70, 229, 0.42);
     }
     .dark .nav-tab.active {
-      background-color: #6366f1;
+      background: linear-gradient(135deg, #6366f1, #818cf8);
+      box-shadow: 0 6px 16px -4px rgba(99, 102, 241, 0.45);
+    }
+    /* Crisp card depth & smooth transitions */
+    .surface-card {
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.03);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .dark .surface-card {
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.28);
+    }
+    @media (hover: hover) {
+      .guide-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px -6px rgba(79, 70, 229, 0.14);
+      }
+      .dark .guide-card:hover {
+        box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.5);
+      }
+    }
+    /* Sticky table header & smoother cell rhythm */
+    #tab-sessions thead th {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: rgba(248, 250, 252, 0.96);
+      backdrop-filter: blur(6px);
+    }
+    .dark #tab-sessions thead th {
+      background: rgba(15, 23, 42, 0.96);
+    }
+    #sessionsTableBody tr:nth-child(even) {
+      background-color: rgba(248, 250, 252, 0.55);
+    }
+    .dark #sessionsTableBody tr:nth-child(even) {
+      background-color: rgba(30, 41, 59, 0.28);
     }
     .drop-zone.dragover {
       border-color: #4f46e5;
@@ -80,9 +115,18 @@
     }
     /* Mobile-first Android & iPhone polish */
     html, body {
-      overflow-x: hidden;
+      overflow-x: clip;
       max-width: 100%;
       -webkit-tap-highlight-color: transparent;
+    }
+    .nav-tab {
+      scroll-snap-align: start;
+    }
+    header nav {
+      scroll-snap-type: x proximity;
+    }
+    #stockModal, #aliasModal, #syncModal, #backupModal, #installModal, #editSessionModal, #bulkOhlcModal, #reasonModal {
+      overscroll-behavior: contain;
     }
     .no-scrollbar {
       -ms-overflow-style: none;
@@ -120,11 +164,18 @@
       }
     }
     /* Crisp bottom-sheet feel on very narrow screens */
-    @media (max-width: 480px) {
+    @media (max-width: 640px) {
       .nav-tab {
-        padding: 0.45rem 0.7rem;
+        min-height: 36px;
+        padding: 0.45rem 0.75rem;
         font-size: 0.75rem;
       }
+      #tab-sessions .flex-wrap button,
+      #tab-sessions .flex-wrap label {
+        min-height: 36px;
+      }
+    }
+    @media (max-width: 480px) {
       #toastContainer {
         left: 0.5rem;
         right: 0.5rem;
@@ -179,22 +230,26 @@
 
     <!-- Navigation Tabs -->
     <div class="max-w-7xl mx-auto px-3 sm:px-6 pb-2.5">
-      <nav class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-        <button data-tab="dashboard" class="nav-tab active inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+      <nav class="inline-flex sm:flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar max-w-full bg-slate-100/90 dark:bg-slate-800/70 p-1 rounded-xl border border-slate-200/70 dark:border-slate-700/70">
+        <button data-tab="dashboard" class="nav-tab active inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700/70">
           <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
           لوحة المتابعة
         </button>
-        <button data-tab="sessions" class="nav-tab inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+        <button data-tab="sessions" class="nav-tab inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700/70">
           <i data-lucide="table-2" class="w-4 h-4"></i>
           سجل الجلسات
         </button>
-        <button data-tab="import" class="nav-tab inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+        <button data-tab="import" class="nav-tab inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700/70">
           <i data-lucide="file-code-2" class="w-4 h-4"></i>
           استخراج واستيراد البيانات
         </button>
-        <button data-tab="compare" class="nav-tab inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+        <button data-tab="compare" class="nav-tab inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700/70">
           <i data-lucide="git-compare" class="w-4 h-4"></i>
           المقارنة الدورية
+        </button>
+        <button data-tab="guide" class="nav-tab inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700/70">
+          <i data-lucide="book-open" class="w-4 h-4"></i>
+          دليل الإشارات
         </button>
       </nav>
     </div>
@@ -401,47 +456,63 @@
     <!-- ==================== TAB 2: SESSIONS TABLE ==================== -->
     <section id="tab-sessions" class="tab-panel hidden fade-in space-y-4">
       <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[220px]">
-            <div class="relative flex-1 min-w-[180px] max-w-xs">
-              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2"></i>
-              <input id="tableSearch" type="text" placeholder="ابحث باسم أو رمز السهم..." class="w-full pr-9 pl-3 py-2 text-xs sm:text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <!-- Row 1: Search & Date + Perfectly Aligned Action Buttons -->
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 min-w-0">
+            <div class="relative flex-1 min-w-[180px] sm:max-w-xs">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="tableSearch" type="text" placeholder="ابحث باسم أو رمز السهم..." class="w-full h-9 pr-9 pl-3 text-xs sm:text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
-            <select id="tableDateFilter" class="text-xs sm:text-sm font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <select id="tableDateFilter" class="h-9 text-xs sm:text-sm font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 min-w-[140px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
               <option value="ALL">كل التواريخ</option>
             </select>
-            <button id="filterWatchlistBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-amber-400 transition">
-              <span>★</span> المفضلة فقط
-            </button>
-            <button id="filterAnomalyBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-indigo-400 transition">
-              <i data-lucide="zap" class="w-3.5 h-3.5"></i> سيولة غير عادية (≥1.5x)
-            </button>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2">
-            <button id="openBulkOhlcBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 transition">
-              <i data-lucide="table-properties" class="w-3.5 h-3.5"></i>
+          <div class="grid grid-cols-2 sm:flex sm:flex-nowrap items-center gap-2 shrink-0">
+            <button id="openBulkOhlcBtn" type="button" class="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-lg text-xs font-bold whitespace-nowrap bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 dark:border-indigo-800/70 dark:bg-indigo-900/30 dark:text-indigo-300 transition">
+              <i data-lucide="table-properties" class="w-3.5 h-3.5 shrink-0"></i>
               تحديث OHLC جماعي
             </button>
-            <button id="backupJsonBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">
-              <i data-lucide="save" class="w-3.5 h-3.5"></i>
+            <button id="backupJsonBtn" class="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-lg text-xs font-bold whitespace-nowrap bg-slate-100 hover:bg-slate-200 border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 transition">
+              <i data-lucide="save" class="w-3.5 h-3.5 shrink-0"></i>
               نسخ احتياطي JSON
             </button>
-            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition cursor-pointer">
-              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            <label class="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-lg text-xs font-bold whitespace-nowrap bg-slate-100 hover:bg-slate-200 border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 transition cursor-pointer">
+              <i data-lucide="upload" class="w-3.5 h-3.5 shrink-0"></i>
               استعادة JSON
               <input id="restoreJsonInput" type="file" accept=".json" class="hidden" />
             </label>
-            <button id="clearAllBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-900/30 dark:hover:bg-rose-900/50 dark:text-rose-400 transition">
-              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <button id="clearAllBtn" class="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-lg text-xs font-bold whitespace-nowrap bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 dark:border-rose-800/70 dark:bg-rose-900/30 dark:hover:bg-rose-900/50 dark:text-rose-400 transition">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5 shrink-0"></i>
               مسح البيانات
             </button>
           </div>
         </div>
 
-        <div class="sm:hidden text-[11px] font-bold text-slate-400 flex items-center gap-1 pb-0.5"><i data-lucide="move-horizontal" class="w-3.5 h-3.5"></i> اسحب الجدول أفقياً لعرض باقي الأعمدة</div>
-        <div class="overflow-x-auto -mx-4 px-4">
-          <table class="w-full text-right border-collapse text-xs sm:text-sm min-w-[820px]">
+        <!-- Row 2: Quick Filter Chips + Guide Link -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-100 dark:border-slate-800">
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full">
+            <button id="filterWatchlistBtn" type="button" class="h-8 inline-flex items-center justify-center gap-1 px-3 rounded-lg text-xs font-bold whitespace-nowrap border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-amber-400 transition shrink-0">
+              <span>★</span> المفضلة فقط
+            </button>
+            <button id="filterAnomalyBtn" type="button" class="h-8 inline-flex items-center justify-center gap-1 px-3 rounded-lg text-xs font-bold whitespace-nowrap border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-indigo-400 transition shrink-0">
+              <i data-lucide="zap" class="w-3.5 h-3.5 shrink-0"></i> سيولة غير عادية (≥1.5x)
+            </button>
+            <button id="filterFlipBtn" type="button" class="h-8 inline-flex items-center justify-center gap-1 px-3 rounded-lg text-xs font-bold whitespace-nowrap border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-teal-400 transition shrink-0" title="يعرض الجلسات التي حدث فيها انعكاس أو تحذير مبكر: VWAP Flip، تقاطع VWAP، تحوّل كبرى/أفراد، تباعد CLV، أو انفجار مدى">
+              <i data-lucide="repeat" class="w-3.5 h-3.5 shrink-0"></i> انعكاس اتجاه (↺)
+            </button>
+          </div>
+          <button id="openGuideFromSessionsBtn" type="button" class="h-8 inline-flex items-center justify-center gap-1 px-3 rounded-lg text-xs font-bold whitespace-nowrap border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition shrink-0" title="شرح كل الإشارات والشارات الموجودة في الجدول">
+            <i data-lucide="help-circle" class="w-3.5 h-3.5 shrink-0"></i> شرح الإشارات
+          </button>
+        </div>
+
+        <!-- Mobile-Native Card View (< 640px) -->
+        <div id="sessionsMobileList" class="sm:hidden space-y-2.5"></div>
+
+        <!-- Desktop Sortable Table (>= 640px) -->
+        <div class="hidden sm:block overflow-x-auto max-h-[68vh] rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+          <table class="w-full text-right border-collapse text-xs sm:text-sm min-w-[900px]">
             <thead>
               <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 text-[11px] sm:text-xs font-bold">
                 <th class="py-3 px-2 cursor-pointer hover:text-indigo-600 select-none" data-sort="date">التاريخ ↕</th>
@@ -901,6 +972,48 @@
             </thead>
             <tbody id="compareTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/70"></tbody>
           </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: SIGNALS GUIDE ==================== -->
+    <section id="tab-guide" class="tab-panel hidden fade-in space-y-4">
+      <div class="surface-card bg-gradient-to-l from-indigo-600 to-indigo-700 dark:from-indigo-900 dark:to-slate-900 text-white rounded-2xl p-4 sm:p-6 border border-indigo-500/30 flex flex-wrap items-center justify-between gap-4">
+        <div class="space-y-1 max-w-2xl">
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 text-[11px] font-bold">
+            <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+            قاموس الإشارات والشارات داخل الأداة
+          </div>
+          <h2 class="text-base sm:text-xl font-extrabold">افهم معنى كل إشارة تظهر بجانب أي سهم</h2>
+          <p class="text-xs sm:text-sm text-indigo-100 leading-relaxed">
+            كل الشارات في جدول الجلسات تُحسب تلقائياً من بيانات نهاية اليوم (العمليات، القيمة، الكمية، وOHLC). استخدم البحث أو التصنيفات بالأسفل لتفهم أي شارة بسرعة مع مثال عملي مبسّط.
+          </p>
+        </div>
+        <div class="w-full sm:w-72">
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-indigo-200 absolute right-3 top-1/2 -translate-y-1/2"></i>
+            <input id="guideSearchInput" type="text" placeholder="ابحث عن إشارة (مثل: CLV أو VWAP)..." class="w-full pr-9 pl-3 py-2.5 rounded-xl text-xs sm:text-sm bg-white/15 placeholder:text-indigo-200 text-white border border-white/20 focus:outline-none focus:ring-2 focus:ring-white/50" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Category Chips -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+        <button type="button" data-guide-cat="ALL" class="guide-cat-btn active px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap bg-indigo-600 text-white shadow-sm transition">الكل (12)</button>
+        <button type="button" data-guide-cat="liquidity" class="guide-cat-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-indigo-400 transition">السيولة والصفقات</button>
+        <button type="button" data-guide-cat="trend" class="guide-cat-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-indigo-400 transition">الاتجاه والانعكاس</button>
+        <button type="button" data-guide-cat="clv" class="guide-cat-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-indigo-400 transition">CLV والمدى السعري</button>
+      </div>
+
+      <!-- Guide Cards Grid -->
+      <div id="guideCardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+
+      <!-- Quick Reminder Box -->
+      <div class="surface-card bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/70 rounded-2xl p-4 flex items-start gap-3">
+        <i data-lucide="info" class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"></i>
+        <div class="text-xs sm:text-sm text-amber-900 dark:text-amber-200 space-y-1 leading-relaxed">
+          <div class="font-extrabold">قاعدة ذهبية لقراءة الإشارات</div>
+          <p>لا تعتمد على شارة واحدة وحدها. أقوى قراءة تحصل عندما تجتمع <strong>سيولة نسبية عالية (≥1.5x)</strong> + <strong>تأكيد في الاتجاه (VWAP)</strong> + <strong>ملاحظة CLV/OHLC</strong>. كل هذه المؤشرات تقديرات تحليلية مبنية على بيانات نهاية الجلسة وليست توصية بيع أو شراء مباشرة أو بديلاً عن شاشة الأوامر اللحظية (Bid/Ask).</p>
         </div>
       </div>
     </section>
@@ -1375,6 +1488,7 @@
       watchlist: [],
       onlyWatchlist: false,
       onlyAnomaly: false,
+      onlyFlip: false,
       modalCumWin: 2,
       activeModalSymbol: '',
       cmpMode: 'single', // 'single' | 'range'
@@ -2124,6 +2238,8 @@ function jsonOut(obj) {
 
     function getEnrichedRecords() {
       const historyBySymbol = {};
+      const streakBySymbol = {};
+      const metricsHistBySymbol = {};
       const dayTotals = {};
       for (const r of state.records) {
         dayTotals[r.date] = (dayTotals[r.date] || 0) + r.value;
@@ -2161,6 +2277,137 @@ function jsonOut(obj) {
         let flowSignal = 'normal'; // 'big' | 'retail' | 'normal'
         let vsaSignal = ''; // 'absorb' | 'inflow' | 'outflow' | ''
         let signalReasons = [];
+
+        const mHist = metricsHistBySymbol[key] || [];
+        const calcCumVwap = (arr) => {
+          let sv = 0, sq = 0;
+          for (const x of arr) {
+            if (Number.isFinite(x.value) && Number.isFinite(x.volume) && x.volume > 0) {
+              sv += x.value;
+              sq += x.volume;
+            }
+          }
+          return sq > 0 ? sv / sq : NaN;
+        };
+
+        // 1) Trend Streak & VWAP Flip + 2) RVOL Confirmation
+        const stState = streakBySymbol[key] || { vwapStreak: 0, flowStreak: 0 };
+        const prevVwapStreak = stState.vwapStreak;
+        let vwapStreak = 0;
+        let vwapFlip = '';
+        let vwapFlipConfirmed = null; // true (RVOL >= 1.5), false (< 1.5), null (no flip or no RVOL)
+        if (Number.isFinite(closeVsVwapPct)) {
+          if (closeVsVwapPct >= 0) {
+            vwapStreak = prevVwapStreak > 0 ? prevVwapStreak + 1 : 1;
+            if (prevVwapStreak <= -2) {
+              vwapFlip = 'bull';
+              if (Number.isFinite(rvolRatio)) vwapFlipConfirmed = rvolRatio >= 1.5;
+              const confTxt = vwapFlipConfirmed === true
+                ? ` — مؤكد بسيولة قوية (${rvolRatio.toFixed(2)}x)`
+                : vwapFlipConfirmed === false
+                  ? ` — سيولة عادية/ضعيفة (${rvolRatio.toFixed(2)}x)، احذر الاختراق الكاذب`
+                  : '';
+              signalReasons.push(`انعكاس صعودي (VWAP): أغلق السهم فوق متوسط التكلفة (+${closeVsVwapPct.toFixed(1)}%) بعد ${Math.abs(prevVwapStreak)} جلسات متتالية تحته${confTxt}.`);
+            } else if (vwapStreak >= 3) {
+              signalReasons.push(`استمرارية إيجابية: أغلق السهم فوق VWAP لـ ${vwapStreak} جلسات متتالية.`);
+            }
+          } else {
+            vwapStreak = prevVwapStreak < 0 ? prevVwapStreak - 1 : -1;
+            if (prevVwapStreak >= 2) {
+              vwapFlip = 'bear';
+              if (Number.isFinite(rvolRatio)) vwapFlipConfirmed = rvolRatio >= 1.5;
+              const confTxt = vwapFlipConfirmed === true
+                ? ` — مؤكد بسيولة قوية (${rvolRatio.toFixed(2)}x)`
+                : vwapFlipConfirmed === false
+                  ? ` — سيولة عادية/ضعيفة (${rvolRatio.toFixed(2)}x)، راقب التأكيد`
+                  : '';
+              signalReasons.push(`انعكاس هبوطي (VWAP): كسر السهم متوسط التكلفة (${closeVsVwapPct.toFixed(1)}%) بعد ${prevVwapStreak} جلسات متتالية فوقه${confTxt}.`);
+            } else if (vwapStreak <= -3) {
+              signalReasons.push(`استمرارية سلبية: أغلق السهم تحت VWAP لـ ${Math.abs(vwapStreak)} جلسات متتالية.`);
+            }
+          }
+        }
+        let flowStreak = 0;
+        if (Number.isFinite(clv)) {
+          if (clv > 0.05) {
+            flowStreak = stState.flowStreak > 0 ? stState.flowStreak + 1 : 1;
+          } else if (clv < -0.05) {
+            flowStreak = stState.flowStreak < 0 ? stState.flowStreak - 1 : -1;
+          }
+        }
+        streakBySymbol[key] = { vwapStreak, flowStreak };
+
+        // 3) Cumulative VWAP Crossover (3x10 preferred, fallback 2x5 when 5..9 sessions exist)
+        let vwapCross = ''; // 'bull' | 'bear' | ''
+        let vwapCrossLabel = '';
+        const allSoFar = [...hist, r];
+        if (allSoFar.length >= 6) {
+          const useLong = allSoFar.length >= 11;
+          const shortW = useLong ? 3 : 2;
+          const longW = useLong ? 10 : 5;
+          const curShort = calcCumVwap(allSoFar.slice(-shortW));
+          const curLong = calcCumVwap(allSoFar.slice(-longW));
+          const prevSlice = allSoFar.slice(0, -1);
+          const prevShort = calcCumVwap(prevSlice.slice(-shortW));
+          const prevLong = calcCumVwap(prevSlice.slice(-longW));
+          if (Number.isFinite(curShort) && Number.isFinite(curLong) && Number.isFinite(prevShort) && Number.isFinite(prevLong)) {
+            if (prevShort <= prevLong && curShort > curLong) {
+              vwapCross = 'bull';
+              vwapCrossLabel = `${shortW}×${longW}`;
+              signalReasons.push(`تقاطع VWAP صعودي (${shortW}×${longW}): ارتفع متوسط تكلفة آخر ${shortW} جلسات (${curShort.toFixed(2)}) فوق متوسط آخر ${longW} جلسات (${curLong.toFixed(2)}) — إشارة تحوّل زخم مبكرة.`);
+            } else if (prevShort >= prevLong && curShort < curLong) {
+              vwapCross = 'bear';
+              vwapCrossLabel = `${shortW}×${longW}`;
+              signalReasons.push(`تقاطع VWAP هبوطي (${shortW}×${longW}): هبط متوسط تكلفة آخر ${shortW} جلسات (${curShort.toFixed(2)}) تحت متوسط آخر ${longW} جلسات (${curLong.toFixed(2)}) — إشارة ضعف زخم مبكرة.`);
+            }
+          }
+        }
+
+        // 4) Smart vs Retail Flip (avg trade value regime shift within last 5 sessions)
+        let smartFlip = ''; // 'to_big' | 'to_retail' | ''
+        if (flowSignal === 'big' || flowSignal === 'retail') {
+          const prevRegime = [...mHist].slice(-5).reverse().find(h => h.flowSignal === 'big' || h.flowSignal === 'retail');
+          if (prevRegime && prevRegime.flowSignal !== flowSignal) {
+            smartFlip = flowSignal === 'big' ? 'to_big' : 'to_retail';
+            if (smartFlip === 'to_big') {
+              signalReasons.push(`انقلاب هيكل السيولة (أفراد ← صفقات كبرى): تحوّل السهم من نشاط أفراد في جلسة ${prevRegime.date} إلى صفقات كبرى اليوم — قد يسبق حركة سعرية.`);
+            } else {
+              signalReasons.push(`انقلاب هيكل السيولة (صفقات كبرى ← أفراد): تحوّل السهم من صفقات كبرى في جلسة ${prevRegime.date} إلى نشاط أفراد اليوم — راقب احتمالية جني أرباح أو تذبذب.`);
+            }
+          }
+        }
+
+        // 5) Early CLV Divergence Warning (3 consecutive sessions above/below VWAP with weakening/improving CLV)
+        let clvWarn = ''; // 'bear' | 'bull' | ''
+        if (mHist.length >= 2 && Number.isFinite(clv) && Number.isFinite(closeVsVwapPct)) {
+          const h1 = mHist[mHist.length - 1];
+          const h0 = mHist[mHist.length - 2];
+          if (Number.isFinite(h0.clv) && Number.isFinite(h1.clv) && Number.isFinite(h0.closeVsVwapPct) && Number.isFinite(h1.closeVsVwapPct)) {
+            if (h0.closeVsVwapPct >= 0 && h1.closeVsVwapPct >= 0 && closeVsVwapPct >= 0 && h0.clv > h1.clv && h1.clv > clv && (h0.clv - clv >= 0.25 || clv < 0.2)) {
+              clvWarn = 'bear';
+              signalReasons.push(`تحذير مبكر (تباعد CLV هبوطي): السهم ما زال يغلق فوق VWAP لـ 3 جلسات، لكن قوة الإغلاق داخل المدى اليومي تضعف تدريجياً (${h0.clv.toFixed(2)} ← ${h1.clv.toFixed(2)} ← ${clv.toFixed(2)}) — احتمالية استنزاف شراء قبل كسر.`);
+            } else if (h0.closeVsVwapPct < 0 && h1.closeVsVwapPct < 0 && closeVsVwapPct < 0 && h0.clv < h1.clv && h1.clv < clv && (clv - h0.clv >= 0.25 || clv > -0.2)) {
+              clvWarn = 'bull';
+              signalReasons.push(`تحذير مبكر (تباعد CLV صعودي): السهم ما زال يغلق تحت VWAP لـ 3 جلسات، لكن الإغلاق يقترب تدريجياً من القمة اليومية (${h0.clv.toFixed(2)} ← ${h1.clv.toFixed(2)} ← ${clv.toFixed(2)}) — تراجع ضغط البيع قبل ارتداد محتمل.`);
+            }
+          }
+        }
+
+        // 6) Range Expansion after Compression (High - Low breakout)
+        let rangeBreak = ''; // 'up' | 'down' | ''
+        if (Number.isFinite(rangePct) && mHist.length >= 3) {
+          const prevRanges = mHist.slice(-5).map(h => h.rangePct).filter(x => Number.isFinite(x) && x > 0);
+          const last3Ranges = mHist.slice(-3).map(h => h.rangePct).filter(x => Number.isFinite(x) && x > 0);
+          if (prevRanges.length >= 3 && last3Ranges.length >= 2) {
+            const medRange = calcMedian(prevRanges);
+            const tightCount = last3Ranges.filter(x => x <= 2.8 || (Number.isFinite(medRange) && x <= medRange * 0.85)).length;
+            if (tightCount >= 2 && Number.isFinite(medRange) && medRange > 0 && rangePct >= medRange * 1.6 && rangePct >= 3.0) {
+              const dirUp = Number.isFinite(clv) ? clv >= 0 : (Number.isFinite(closeVsVwapPct) ? closeVsVwapPct >= 0 : true);
+              rangeBreak = dirUp ? 'up' : 'down';
+              signalReasons.push(`انفجار مدى سعري ${dirUp ? 'لأعلى' : 'لأسفل'}: بعد انضغاط التذبذب في الجلسات السابقة (وسيط المدى ${medRange.toFixed(2)}%)، اتسع مدى اليوم إلى ${rangePct.toFixed(2)}% مع إغلاق ${dirUp ? 'إيجابي' : 'سلبي'}.`);
+            }
+          }
+        }
 
         if (recentHist.length > 0) {
           // Use Median to resist skew from single block-trade sessions
@@ -2212,9 +2459,21 @@ function jsonOut(obj) {
           flowSignal,
           vsaSignal,
           signalReasons,
+          vwapStreak,
+          prevVwapStreak,
+          vwapFlip,
+          vwapFlipConfirmed,
+          flowStreak,
+          vwapCross,
+          vwapCrossLabel,
+          smartFlip,
+          clvWarn,
+          rangeBreak,
         });
         hist.push(r);
         historyBySymbol[key] = hist;
+        mHist.push({ date: r.date, flowSignal, clv, closeVsVwapPct, rangePct });
+        metricsHistBySymbol[key] = mHist;
       }
       return enriched;
     }
@@ -2689,6 +2948,7 @@ function jsonOut(obj) {
         if (dateFilter !== 'ALL' && r.date !== dateFilter) return false;
         if (state.onlyWatchlist && !isInWatchlist(r.symbol)) return false;
         if (state.onlyAnomaly && !(Number.isFinite(r.rvolRatio) && r.rvolRatio >= 1.5)) return false;
+        if (state.onlyFlip && !(r.vwapFlip || r.vwapCross || r.smartFlip || r.clvWarn || r.rangeBreak)) return false;
         if (query && !r.symbol.toLowerCase().includes(query) && !r.date.includes(query)) return false;
         return true;
       });
@@ -2718,14 +2978,55 @@ function jsonOut(obj) {
           const reasonBtn = hasReason
             ? `<button type="button" class="mr-1 text-[10px] font-bold underline text-indigo-600 dark:text-indigo-400" data-reason-id="${escapeHtml(r.id)}">السبب؟</button>`
             : '';
-          const flowBadge = r.flowSignal === 'big'
+          const smartFlipBadge = r.smartFlip === 'to_big'
+            ? `<div class="mt-0.5"><span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-900/40 dark:text-fuchsia-300">↺ تحوّل لكبرى</span></div>`
+            : r.smartFlip === 'to_retail'
+              ? `<div class="mt-0.5"><span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-cyan-100 text-cyan-800 dark:bg-cyan-900/40 dark:text-cyan-300">↺ تحوّل لأفراد</span></div>`
+              : '';
+          const flowBadge = (r.flowSignal === 'big'
             ? `<div class="mt-0.5 flex items-center flex-wrap gap-0.5"><span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300">صفقات كبرى</span>${reasonBtn}</div>`
             : r.flowSignal === 'retail'
               ? `<div class="mt-0.5 flex items-center flex-wrap gap-0.5"><span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300">نشاط أفراد</span>${reasonBtn}</div>`
-              : (hasReason ? `<div class="mt-0.5">${reasonBtn}</div>` : '');
+              : (hasReason ? `<div class="mt-0.5">${reasonBtn}</div>` : '')) + smartFlipBadge;
           const closeVwapSub = Number.isFinite(r.closeVsVwapPct)
-            ? `<div class="mt-0.5 text-[10px] font-bold ${r.closeVsVwapPct >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">إغلاق ${r.close.toFixed(2)} (${r.closeVsVwapPct >= 0 ? '+' : ''}${r.closeVsVwapPct.toFixed(1)}%)</div>`
+            ? `<div class="mt-0.5 text-[11px] font-bold whitespace-nowrap ${r.closeVsVwapPct >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">إغلاق <span dir="ltr" class="inline-block tabular-nums">${r.close.toFixed(2)} (${r.closeVsVwapPct >= 0 ? '+' : ''}${r.closeVsVwapPct.toFixed(1)}%)</span></div>`
             : '';
+          let streakBadge = '';
+          const confTag = r.vwapFlipConfirmed === true ? ' • مؤكد✓' : r.vwapFlipConfirmed === false ? ' • ضعيف!' : '';
+          if (r.vwapFlip === 'bull') {
+            const cls = r.vwapFlipConfirmed === true
+              ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-900/50 dark:text-emerald-200 dark:border-emerald-700'
+              : 'bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-300';
+            streakBadge = `<div class="mt-0.5"><span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold ${cls}" title="اختراق فوق VWAP بعد ${Math.abs(r.prevVwapStreak)} جلسات تحته">↺ اختراق (${Math.abs(r.prevVwapStreak)}ج)${confTag}</span></div>`;
+          } else if (r.vwapFlip === 'bear') {
+            const cls = r.vwapFlipConfirmed === true
+              ? 'bg-rose-100 text-rose-800 border border-rose-300 dark:bg-rose-900/50 dark:text-rose-200 dark:border-rose-700'
+              : 'bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300';
+            streakBadge = `<div class="mt-0.5"><span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold ${cls}" title="كسر تحت VWAP بعد ${r.prevVwapStreak} جلسات فوقه">↺ كسر (${r.prevVwapStreak}ج)${confTag}</span></div>`;
+          } else if (r.vwapStreak >= 2) {
+            streakBadge = `<div class="mt-0.5"><span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800">↑ ${r.vwapStreak}ج فوق VWAP</span></div>`;
+          } else if (r.vwapStreak <= -2) {
+            streakBadge = `<div class="mt-0.5"><span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-900/30 dark:text-rose-300 dark:border-rose-800">↓ ${Math.abs(r.vwapStreak)}ج تحت VWAP</span></div>`;
+          }
+          if (r.vwapCross === 'bull') {
+            streakBadge += `<div class="mt-0.5"><span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-300">✕ تقاطع VWAP↑ (${r.vwapCrossLabel})</span></div>`;
+          } else if (r.vwapCross === 'bear') {
+            streakBadge += `<div class="mt-0.5"><span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">✕ تقاطع VWAP↓ (${r.vwapCrossLabel})</span></div>`;
+          }
+          if (r.clvWarn === 'bear') {
+            streakBadge += `<div class="mt-0.5"><span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-300 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-700">⚠ ضعف CLV (3ج)</span></div>`;
+          } else if (r.clvWarn === 'bull') {
+            streakBadge += `<div class="mt-0.5"><span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-300 dark:bg-teal-900/30 dark:text-teal-300 dark:border-teal-700">↗ تحسّن CLV (3ج)</span></div>`;
+          }
+          const flowStreakSub = (r.flowStreak >= 2
+            ? `<div class="mt-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">سيولة داخلة ${r.flowStreak}ج</div>`
+            : r.flowStreak <= -2
+              ? `<div class="mt-0.5 text-[10px] font-bold text-rose-600 dark:text-rose-400">سيولة خارجة ${Math.abs(r.flowStreak)}ج</div>`
+              : '') + (r.rangeBreak === 'up'
+            ? `<div class="mt-0.5"><span class="inline-flex px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">انفجار مدى ↑</span></div>`
+            : r.rangeBreak === 'down'
+              ? `<div class="mt-0.5"><span class="inline-flex px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300">انفجار مدى ↓</span></div>`
+              : '');
           const mktSub = Number.isFinite(r.marketSharePct)
             ? `<div class="mt-0.5 text-[10px] text-slate-500 font-semibold">${r.marketSharePct.toFixed(1)}% من السوق</div>`
             : '';
@@ -2737,63 +3038,139 @@ function jsonOut(obj) {
                 ? `<div class="mt-0.5"><span class="inline-flex px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">تدوير / امتصاص</span></div>`
                 : '';
           const estFlowSub = Number.isFinite(r.estMoneyFlow)
-            ? `<div class="mt-0.5 text-[10px] font-bold tabular-nums ${r.estMoneyFlow >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}" title="CLV=${r.clv.toFixed(2)}">صافي تقديري: ${r.estMoneyFlow >= 0 ? '+' : ''}${formatCompact(r.estMoneyFlow)}</div>`
+            ? `<div class="mt-0.5 text-[10px] font-bold whitespace-nowrap tabular-nums ${r.estMoneyFlow >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}" title="CLV=${r.clv.toFixed(2)}">صافي: <span dir="ltr" class="inline-block">${r.estMoneyFlow >= 0 ? '+' : ''}${formatCompact(r.estMoneyFlow)}</span></div>`
             : '';
           const rvolCell = (Number.isFinite(r.rvolRatio)
             ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-bold tabular-nums ${r.rvolRatio >= 1.5 ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}" title="مقارنة بالوسيط (Median) لآخر 10 جلسات">${r.rvolRatio.toFixed(2)}x</span>`
-            : '<span class="text-slate-400">—</span>') + mktSub + vsaBadge + estFlowSub;
+            : '<span class="text-slate-400">—</span>') + mktSub + vsaBadge + estFlowSub + flowStreakSub;
           return `
-          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
-            <td class="py-2.5 px-2 tabular-nums text-slate-600 dark:text-slate-300 font-semibold">${escapeHtml(r.date)}</td>
-            <td class="py-2.5 px-2 whitespace-nowrap">
-              <button class="text-sm leading-none ml-1 transition ${fav ? 'text-amber-400' : 'text-slate-300 dark:text-slate-600 hover:text-amber-400'}" title="تثبيت في المفضلة" data-toggle-fav="${escapeHtml(r.symbol)}">${fav ? '★' : '☆'}</button>
-              <button class="font-extrabold text-indigo-600 dark:text-indigo-400 hover:underline" data-open-stock="${escapeHtml(r.symbol)}">${escapeHtml(r.symbol)}</button>
+          <tr class="hover:bg-indigo-50/40 dark:hover:bg-slate-800/60 transition">
+            <td class="py-3 px-2.5 align-middle whitespace-nowrap tabular-nums text-slate-600 dark:text-slate-300 font-semibold">${escapeHtml(r.date)}</td>
+            <td class="py-3 px-2.5 align-middle whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5">
+                <button class="text-sm leading-none transition ${fav ? 'text-amber-400' : 'text-slate-300 dark:text-slate-600 hover:text-amber-400'}" title="تثبيت في المفضلة" data-toggle-fav="${escapeHtml(r.symbol)}">${fav ? '★' : '☆'}</button>
+                <button class="font-extrabold text-indigo-600 dark:text-indigo-400 hover:underline" data-open-stock="${escapeHtml(r.symbol)}">${escapeHtml(r.symbol)}</button>
+              </div>
             </td>
-            <td class="py-2.5 px-2 tabular-nums font-bold">${formatNum(r.trades)}</td>
-            <td class="py-2.5 px-2 tabular-nums font-bold text-emerald-700 dark:text-emerald-400">${formatMoney(r.value)}</td>
-            <td class="py-2.5 px-2 tabular-nums font-semibold">${formatNum(r.volume)}</td>
-            <td class="py-2.5 px-2 tabular-nums">${formatMoney(r.avgTradeValue, true)}${flowBadge}</td>
-            <td class="py-2.5 px-2 tabular-nums">${Number.isFinite(r.vwap) ? r.vwap.toFixed(2) : '—'}${closeVwapSub}</td>
-            <td class="py-2.5 px-2">${rvolCell}</td>
-            <td class="py-2.5 px-2">${deltaBadge(r.valueChangePct)}</td>
-            <td class="py-2.5 px-2 text-center whitespace-nowrap">
-              <button class="p-1 rounded-lg hover:bg-indigo-50 dark:hover:bg-indigo-900/30 text-slate-400 hover:text-indigo-600 transition" title="تعديل السجل" data-edit-id="${escapeHtml(r.id)}">
-                <i data-lucide="pencil" class="w-4 h-4"></i>
-              </button>
-              <button class="p-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-900/30 text-slate-400 hover:text-rose-600 transition" title="حذف السجل" data-delete-id="${escapeHtml(r.id)}">
-                <i data-lucide="trash-2" class="w-4 h-4"></i>
-              </button>
+            <td class="py-3 px-2.5 align-middle whitespace-nowrap tabular-nums font-bold">${formatNum(r.trades)}</td>
+            <td class="py-3 px-2.5 align-middle whitespace-nowrap tabular-nums font-bold text-emerald-700 dark:text-emerald-400">${formatMoney(r.value)}</td>
+            <td class="py-3 px-2.5 align-middle whitespace-nowrap tabular-nums font-semibold">${formatNum(r.volume)}</td>
+            <td class="py-3 px-2.5 align-middle text-right"><div class="flex flex-col items-start gap-0.5 tabular-nums"><span class="whitespace-nowrap font-semibold">${formatMoney(r.avgTradeValue, true)}</span>${flowBadge}</div></td>
+            <td class="py-3 px-2.5 align-middle text-right"><div class="flex flex-col items-start gap-0.5 tabular-nums"><span class="whitespace-nowrap font-bold">${Number.isFinite(r.vwap) ? r.vwap.toFixed(2) : '—'}</span>${closeVwapSub}${streakBadge}</div></td>
+            <td class="py-3 px-2.5 align-middle text-right"><div class="flex flex-col items-start gap-0.5">${rvolCell}</div></td>
+            <td class="py-3 px-2.5 align-middle whitespace-nowrap"><span dir="ltr" class="inline-block">${deltaBadge(r.valueChangePct)}</span></td>
+            <td class="py-3 px-2.5 align-middle text-center whitespace-nowrap">
+              <div class="inline-flex items-center gap-1">
+                <button class="p-1.5 rounded-lg hover:bg-indigo-100 dark:hover:bg-indigo-900/40 text-slate-400 hover:text-indigo-600 transition" title="تعديل السجل" data-edit-id="${escapeHtml(r.id)}">
+                  <i data-lucide="pencil" class="w-4 h-4"></i>
+                </button>
+                <button class="p-1.5 rounded-lg hover:bg-rose-100 dark:hover:bg-rose-900/40 text-slate-400 hover:text-rose-600 transition" title="حذف السجل" data-delete-id="${escapeHtml(r.id)}">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
             </td>
           </tr>
         `;
         }).join('');
       }
 
-      tbody.querySelectorAll('[data-open-stock]').forEach(el => {
-        el.addEventListener('click', () => openStockModal(el.getAttribute('data-open-stock')));
-      });
-      tbody.querySelectorAll('[data-toggle-fav]').forEach(el => {
-        el.addEventListener('click', () => toggleWatchlist(el.getAttribute('data-toggle-fav')));
-      });
-      tbody.querySelectorAll('[data-edit-id]').forEach(el => {
-        el.addEventListener('click', () => openEditSessionModal(el.getAttribute('data-edit-id')));
-      });
-      tbody.querySelectorAll('[data-reason-id]').forEach(el => {
-        el.addEventListener('click', () => {
-          const item = enriched.find(x => x.id === el.getAttribute('data-reason-id'));
-          if (item) openReasonModal(`تفسير إشارات ${item.symbol} (${item.date})`, item.signalReasons || [], item.note || '');
+      const mobileList = document.getElementById('sessionsMobileList');
+      if (mobileList) {
+        if (rows.length === 0) {
+          mobileList.innerHTML = `<div class="py-8 text-center text-xs text-slate-500 rounded-xl border border-dashed border-slate-300 dark:border-slate-700">لا توجد سجلات مطابقة. جرّب تغيير البحث أو إزالة الفلاتر.</div>`;
+        } else {
+          mobileList.innerHTML = rows.map(r => {
+            const fav = isInWatchlist(r.symbol);
+            const hasReason = (r.signalReasons && r.signalReasons.length > 0) || Boolean(r.note);
+            const closeTxt = Number.isFinite(r.closeVsVwapPct)
+              ? `<span dir="ltr" class="inline-block font-bold ${r.closeVsVwapPct >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${r.close.toFixed(2)} (${r.closeVsVwapPct >= 0 ? '+' : ''}${r.closeVsVwapPct.toFixed(1)}%)</span>`
+              : '—';
+            const badges = [];
+            if (r.flowSignal === 'big') badges.push(`<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300">صفقات كبرى</span>`);
+            if (r.flowSignal === 'retail') badges.push(`<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300">نشاط أفراد</span>`);
+            if (r.vsaSignal === 'absorb') badges.push(`<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">تدوير / امتصاص</span>`);
+            if (r.vsaSignal === 'inflow') badges.push(`<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">سيولة داخلة</span>`);
+            if (r.vsaSignal === 'outflow') badges.push(`<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300">سيولة خارجة</span>`);
+            if (r.vwapFlip === 'bull') badges.push(`<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-300">↺ اختراق (${Math.abs(r.prevVwapStreak)}ج)</span>`);
+            if (r.vwapFlip === 'bear') badges.push(`<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300">↺ كسر (${r.prevVwapStreak}ج)</span>`);
+            if (!r.vwapFlip && r.vwapStreak >= 2) badges.push(`<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800">↑ ${r.vwapStreak}ج فوق VWAP</span>`);
+            if (!r.vwapFlip && r.vwapStreak <= -2) badges.push(`<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-900/30 dark:text-rose-300 dark:border-rose-800">↓ ${Math.abs(r.vwapStreak)}ج تحت VWAP</span>`);
+            if (r.clvWarn === 'bear') badges.push(`<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-300 dark:bg-amber-900/30 dark:text-amber-300">⚠ ضعف CLV (3ج)</span>`);
+            if (r.clvWarn === 'bull') badges.push(`<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-300 dark:bg-teal-900/30 dark:text-teal-300">↗ تحسّن CLV (3ج)</span>`);
+            if (r.vwapCross === 'bull') badges.push(`<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-300">✕ تقاطع VWAP↑</span>`);
+            if (r.vwapCross === 'bear') badges.push(`<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">✕ تقاطع VWAP↓</span>`);
+            if (r.rangeBreak === 'up') badges.push(`<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">انفجار مدى↑</span>`);
+            if (r.rangeBreak === 'down') badges.push(`<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300">انفجار مدى↓</span>`);
+            if (r.smartFlip === 'to_big') badges.push(`<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-900/40 dark:text-fuchsia-300">↺ تحوّل لكبرى</span>`);
+            if (r.smartFlip === 'to_retail') badges.push(`<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-cyan-100 text-cyan-800 dark:bg-cyan-900/40 dark:text-cyan-300">↺ تحوّل لأفراد</span>`);
+
+            return `
+            <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <button class="text-base leading-none p-1 -mr-1 ${fav ? 'text-amber-400' : 'text-slate-300 dark:text-slate-600'}" data-toggle-fav="${escapeHtml(r.symbol)}">${fav ? '★' : '☆'}</button>
+                  <button class="font-extrabold text-sm text-indigo-600 dark:text-indigo-400 truncate" data-open-stock="${escapeHtml(r.symbol)}">${escapeHtml(r.symbol)}</button>
+                  <span class="text-[11px] font-semibold text-slate-400 tabular-nums">${escapeHtml(r.date)}</span>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <span dir="ltr" class="inline-block">${deltaBadge(r.valueChangePct)}</span>
+                  <button class="p-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-500" data-edit-id="${escapeHtml(r.id)}" aria-label="تعديل">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button class="p-1.5 rounded-lg bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800/60 text-rose-500" data-delete-id="${escapeHtml(r.id)}" aria-label="حذف">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-[11px] bg-white dark:bg-slate-900 rounded-lg p-2 border border-slate-100 dark:border-slate-800">
+                <div><div class="text-slate-400 text-[10px]">القيمة</div><div class="font-extrabold tabular-nums text-emerald-700 dark:text-emerald-400">${formatMoney(r.value, true)}</div></div>
+                <div><div class="text-slate-400 text-[10px]">العمليات</div><div class="font-bold tabular-nums">${formatNum(r.trades)}</div></div>
+                <div><div class="text-slate-400 text-[10px]">RVOL</div><div class="font-bold tabular-nums ${Number.isFinite(r.rvolRatio) && r.rvolRatio >= 1.5 ? 'text-amber-600 dark:text-amber-400' : ''}">${Number.isFinite(r.rvolRatio) ? r.rvolRatio.toFixed(2) + 'x' : '—'}</div></div>
+                <div><div class="text-slate-400 text-[10px]">VWAP</div><div class="font-bold tabular-nums">${Number.isFinite(r.vwap) ? r.vwap.toFixed(2) : '—'}</div></div>
+                <div><div class="text-slate-400 text-[10px]">الإغلاق</div><div class="tabular-nums">${closeTxt}</div></div>
+                <div><div class="text-slate-400 text-[10px]">متوسط العملية</div><div class="font-bold tabular-nums">${formatMoney(r.avgTradeValue, true)}</div></div>
+              </div>
+              ${(badges.length > 0 || hasReason) ? `
+                <div class="flex flex-wrap items-center gap-1">
+                  ${badges.join('')}
+                  ${hasReason ? `<button type="button" class="mr-auto text-[11px] font-bold underline text-indigo-600 dark:text-indigo-400 py-0.5 px-1" data-reason-id="${escapeHtml(r.id)}">السبب؟</button>` : ''}
+                </div>
+              ` : ''}
+            </div>`;
+          }).join('');
+        }
+      }
+
+      const bindRowActions = (root) => {
+        if (!root) return;
+        root.querySelectorAll('[data-open-stock]').forEach(el => {
+          el.addEventListener('click', () => openStockModal(el.getAttribute('data-open-stock')));
         });
-      });
-      tbody.querySelectorAll('[data-delete-id]').forEach(el => {
-        el.addEventListener('click', () => {
-          const id = el.getAttribute('data-delete-id');
-          state.records = state.records.filter(r => r.id !== id);
-          state.isDemo = false;
-          saveState();
-          renderAll();
-          showToast('تم حذف السجل بنجاح', 'info');
+        root.querySelectorAll('[data-toggle-fav]').forEach(el => {
+          el.addEventListener('click', () => toggleWatchlist(el.getAttribute('data-toggle-fav')));
         });
-      });
+        root.querySelectorAll('[data-edit-id]').forEach(el => {
+          el.addEventListener('click', () => openEditSessionModal(el.getAttribute('data-edit-id')));
+        });
+        root.querySelectorAll('[data-reason-id]').forEach(el => {
+          el.addEventListener('click', () => {
+            const item = enriched.find(x => x.id === el.getAttribute('data-reason-id'));
+            if (item) openReasonModal(`تفسير إشارات ${item.symbol} (${item.date})`, item.signalReasons || [], item.note || '');
+          });
+        });
+        root.querySelectorAll('[data-delete-id]').forEach(el => {
+          el.addEventListener('click', () => {
+            const id = el.getAttribute('data-delete-id');
+            state.records = state.records.filter(r => r.id !== id);
+            state.isDemo = false;
+            saveState();
+            renderAll();
+            showToast('تم حذف السجل بنجاح', 'info');
+          });
+        });
+      };
+      bindRowActions(tbody);
+      bindRowActions(mobileList);
 
       const sumVal = rows.reduce((s, r) => s + r.value, 0);
       const sumVol = rows.reduce((s, r) => s + r.volume, 0);
@@ -3103,8 +3480,28 @@ function jsonOut(obj) {
       if (history.length === 0) return;
       state.activeModalSymbol = normSym;
 
+      const latestEnriched = getEnrichedRecords().filter(r => normalizeSymKey(r.symbol) === normSym).slice(-1)[0];
+      let modalStreakTxt = '';
+      if (latestEnriched) {
+        if (latestEnriched.vwapFlip === 'bull') modalStreakTxt = ` • ↺ اختراق فوق VWAP (بعد ${Math.abs(latestEnriched.prevVwapStreak)}ج)`;
+        else if (latestEnriched.vwapFlip === 'bear') modalStreakTxt = ` • ↺ كسر تحت VWAP (بعد ${latestEnriched.prevVwapStreak}ج)`;
+        else if (latestEnriched.vwapStreak >= 2) modalStreakTxt = ` • ↑ ${latestEnriched.vwapStreak} جلسات فوق VWAP`;
+        else if (latestEnriched.vwapStreak <= -2) modalStreakTxt = ` • ↓ ${Math.abs(latestEnriched.vwapStreak)} جلسات تحت VWAP`;
+        if (latestEnriched.vwapFlipConfirmed === true) modalStreakTxt += ' (مؤكد بسيولة)';
+        else if (latestEnriched.vwapFlipConfirmed === false) modalStreakTxt += ' (سيولة ضعيفة)';
+        if (latestEnriched.flowStreak >= 2) modalStreakTxt += ` • سيولة داخلة ${latestEnriched.flowStreak}ج`;
+        else if (latestEnriched.flowStreak <= -2) modalStreakTxt += ` • سيولة خارجة ${Math.abs(latestEnriched.flowStreak)}ج`;
+        if (latestEnriched.vwapCross === 'bull') modalStreakTxt += ` • تقاطع VWAP↑ (${latestEnriched.vwapCrossLabel})`;
+        else if (latestEnriched.vwapCross === 'bear') modalStreakTxt += ` • تقاطع VWAP↓ (${latestEnriched.vwapCrossLabel})`;
+        if (latestEnriched.smartFlip === 'to_big') modalStreakTxt += ' • تحوّل لصفقات كبرى';
+        else if (latestEnriched.smartFlip === 'to_retail') modalStreakTxt += ' • تحوّل لنشاط أفراد';
+        if (latestEnriched.clvWarn === 'bear') modalStreakTxt += ' • ⚠ ضعف CLV';
+        else if (latestEnriched.clvWarn === 'bull') modalStreakTxt += ' • ↗ تحسّن CLV';
+        if (latestEnriched.rangeBreak === 'up') modalStreakTxt += ' • انفجار مدى↑';
+        else if (latestEnriched.rangeBreak === 'down') modalStreakTxt += ' • انفجار مدى↓';
+      }
       document.getElementById('modalStockTitle').textContent = `التاريخ الدوري للسهم: ${normSym}`;
-      document.getElementById('modalStockSubtitle').textContent = `إجمالي ${history.length} جلسة مسجلة`;
+      document.getElementById('modalStockSubtitle').textContent = `إجمالي ${history.length} جلسة مسجلة${modalStreakTxt}`;
       renderModalCumulativeVwap(history);
 
       const sumVal = history.reduce((s, r) => s + r.value, 0);
@@ -3604,6 +4001,167 @@ function jsonOut(obj) {
       showToast('تم تصدير ملف CSV بنجاح (متوافق مع Excel العربي)', 'success');
     }
 
+
+    // ==================== SIGNALS GUIDE ====================
+    const GUIDE_ITEMS = [
+      {
+        cat: 'clv',
+        badge: '⚠ ضعف CLV (3ج)',
+        badgeCls: 'bg-amber-50 text-amber-800 border border-amber-300 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-700',
+        title: 'تحذير هبوطي مبكر: ضعف قوة الإغلاق رغم بقاء السهم أخضر',
+        what: 'CLV يقيس: أين أغلق السهم اليوم بين أعلى سعر (High) وأدنى سعر (Low)؟ إذا أغلق عند أعلى سعر يكون (+1.0)، في المنتصف (0)، وعند أدنى سعر (-1.0). شارة «ضعف CLV (3ج)» تظهر عندما يبقى السهم فوق VWAP لـ 3 جلسات متتالية، لكنه في كل جلسة يغلق أقرب للقاع من الجلسة التي قبلها.',
+        example: 'مثال مبسّط: سهم مداه اليومي من 9.00 إلى 10.00. يوم 1 أغلق 9.90 (CLV = +0.80)، يوم 2 أغلق 9.60 (+0.20)، يوم 3 أغلق 9.35 (-0.30) لكنه ما زال فوق VWAP. المعنى: المشتري يتراجع والبائع يضغط قبل الإغلاق — تحذير مبكر بأن الزخم يضعف قبل حدوث كسر فعلي.',
+        needs: 'يتطلب إدخال High / Low / Close.',
+        action: 'راقب الجلسة التالية: هل يكسر VWAP لأسفل أم يعود للإغلاق قرب القمة اليومية؟'
+      },
+      {
+        cat: 'clv',
+        badge: '↗ تحسّن CLV (3ج)',
+        badgeCls: 'bg-teal-50 text-teal-800 border border-teal-300 dark:bg-teal-900/30 dark:text-teal-300 dark:border-teal-700',
+        title: 'تحذير صعودي مبكر: تحسّن قوة الإغلاق قبل الاختراق',
+        what: 'عكس ضعف CLV تماماً. السهم ما زال يغلق تحت VWAP لـ 3 جلسات متتالية، لكن إغلاقه اليومي يتحسّن تدريجياً ويقترب أكثر من أعلى سعر للجلسة في كل يوم.',
+        example: 'مثال: اليوم الأول أغلق عند القاع (-0.80)، الثاني قرب المنتصف (-0.15)، الثالث فوق المنتصف (+0.30). المعنى: ضغط البيع يتلاشى وبدأ المشتري يدخل قبل الإغلاق.',
+        needs: 'يتطلب إدخال High / Low / Close.',
+        action: 'راقب اختراق السهم فوق VWAP مصحوباً بسيولة أعلى من المعتاد.'
+      },
+      {
+        cat: 'clv',
+        badge: 'انفجار مدى ↑ / ↓',
+        badgeCls: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300',
+        title: 'تمدّد المدى اليومي بعد انضغاط التذبذب',
+        what: 'تظهر بعد مرور السهم بجلستين أو أكثر بمدى سعري ضيق جداً (هدوء أو امتصاص)، ثم يتسع المدى اليومي فجأة (High − Low) إلى 1.6× الوسيط المعتاد وبنسبة 3% فأكثر.',
+        example: 'إذا كان السهم يتحرك في نطاق 1% إلى 2% يومياً ثم قفز مداه إلى 5% وأغلق قرب القمة = انفجار مدى ↑. وإذا أغلق قرب القاع = انفجار مدى ↓.',
+        needs: 'يتطلب إدخال High / Low / Close.',
+        action: 'غالباً ما يحدد اتجاه الحركة القصيرة القادمة بعد فترة التجميع أو التصريف الهادئة.'
+      },
+      {
+        cat: 'trend',
+        badge: '↑ 3ج فوق VWAP / ↓ 3ج تحت',
+        badgeCls: 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800',
+        title: 'مؤشر استمرارية الاتجاه (Streak)',
+        what: 'يحسب عدد الجلسات المتتالية التي أغلق فيها السهم فوق متوسط التكلفة المرجّح بالحجم (VWAP) أو تحته. تكرار الإغلاق في نفس الاتجاه أقوى بكثير من إشارة يوم واحد عابرة.',
+        example: '«↑ 4ج فوق VWAP» تعني أن المشتري سيطر على متوسط تكلفة اليوم 4 جلسات متتالية بدون انقطاع.',
+        needs: 'يتطلب إدخال سعر الإغلاق (Close).',
+        action: 'يفيد في تأكيد قوة الاتجاه الحالي وتحديد لحظة تغيّره لاحقاً.'
+      },
+      {
+        cat: 'trend',
+        badge: '↺ اختراق / كسر • مؤكد✓ / ضعيف!',
+        badgeCls: 'bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-300',
+        title: 'انعكاس VWAP وتأكيده بالسيولة (Flip + RVOL)',
+        what: 'يظهر عندما يغيّر السهم موقعه بالنسبة لـ VWAP بعد جلستين أو أكثر في الاتجاه المعاكس. كلمة «مؤكد✓» تعني أن السيولة النسبية كانت ≥1.5× الوسيط، و«ضعيف!» تعني سيولة عادية/منخفضة.',
+        example: 'سهم أغلق 3 جلسات تحت VWAP ثم أغلق اليوم فوقه بسيولة 2.1× = «↺ اختراق (3ج) • مؤكد✓».',
+        needs: 'يتطلب Close + سجل جلسات سابقة.',
+        action: 'الانعكاس «مؤكد✓» أكثر مصداقية؛ أما «ضعيف!» فاحذر أن يكون اختراقاً أو كسراً كاذباً.'
+      },
+      {
+        cat: 'trend',
+        badge: '✕ تقاطع VWAP↑ / ↓ (3×10)',
+        badgeCls: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-300',
+        title: 'تقاطع VWAP القصير مع الطويل',
+        what: 'شبيه بتقاطع المتوسطات المتحركة لكنه مرجّح بكمية وقيمة التداول. يقارن متوسط تكلفة آخر 3 جلسات بمتوسط آخر 10 جلسات (ويستخدم تلقائياً 2×5 إذا كانت جلسات السهم أقل من 11).',
+        example: 'إذا ارتفع متوسط تكلفة 3 جلسات من 9.10 إلى 9.35 متجاوزاً متوسط 10 جلسات (9.25) يظهر «تقاطع VWAP↑».',
+        needs: 'يتطلب 6 جلسات مسجلة على الأقل للسهم.',
+        action: 'إشارة مبكرة لتحوّل الزخم المتوسط من سلبي إلى إيجابي أو العكس.'
+      },
+      {
+        cat: 'liquidity',
+        badge: '1.50x فأكثر (كهرماني)',
+        badgeCls: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
+        title: 'السيولة النسبية (RVOL)',
+        what: 'تقيس قيمة تداول اليوم مقارنة بالوسيط (Median) لآخر 10 جلسات لنفس السهم. الوسيط يحمي المقارنة من تشوّه المتوسط بسبب صفقة شاذة واحدة في الماضي.',
+        example: '1.0x = طبيعي، أقل من 0.7x = هدوء سيولة، 1.5x أو أعلى = نشاط غير عادي يستحق الفحص.',
+        needs: 'القيمة النقدية للجلسة السابقة والحالية.',
+        action: 'استخدم فلتر «سيولة غير عادية» للتركيز على الأسهم التي يتحرك فيها المال فعلياً.'
+      },
+      {
+        cat: 'liquidity',
+        badge: 'صفقات كبرى',
+        badgeCls: 'bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300',
+        title: 'ارتفاع متوسط قيمة العملية',
+        what: 'تظهر عندما يرتفع متوسط قيمة الصفقة الواحدة (القيمة ÷ عدد العمليات) إلى ≥1.5× الوسيط المعتاد للسهم، مصحوباً بسيولة نسبية ≥1.2× أو بارتفاع القيمة مع انخفاض عدد العمليات.',
+        example: 'صفقات أقل لكن بأموال أكبر تعني غالباً تنفيذات كبيرة الحجم مقارنة بالتداول المعتاد.',
+        needs: 'عدد العمليات + القيمة النقدية.',
+        action: 'قارنها بموقع الإغلاق (VWAP / CLV) لمعرفة هل الصفقات الكبيرة كانت مع صعود أم هبوط.'
+      },
+      {
+        cat: 'liquidity',
+        badge: 'نشاط أفراد',
+        badgeCls: 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300',
+        title: 'صفقات كثيرة صغيرة الحجم',
+        what: 'تظهر عندما يقفز عدد العمليات إلى ≥1.4× الوسيط المعتاد بينما ينخفض متوسط قيمة العملية الواحدة إلى ≤0.85× المعتاد.',
+        example: 'زيادة ملحوظة في وتيرة التنفيذات بأحجام صغيرة غالباً ما تعكس تداولاً فردياً نشطاً ومضاربات سريعة.',
+        needs: 'عدد العمليات + القيمة النقدية.',
+        action: 'راقب هل يستطيع السهم الصمود أم يشهد تذبذباً سريعاً.'
+      },
+      {
+        cat: 'liquidity',
+        badge: '↺ تحوّل لكبرى / لأفراد',
+        badgeCls: 'bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-900/40 dark:text-fuchsia-300',
+        title: 'انقلاب هيكل السيولة (Smart vs Retail Flip)',
+        what: 'تنبهك عندما ينتقل السهم خلال آخر 5 جلسات من حالة «نشاط أفراد» إلى «صفقات كبرى» أو العكس.',
+        example: 'سهم كان تداوله بأفراد قبل يومين وتحوّل اليوم لصفقات كبرى = «↺ تحوّل لكبرى».',
+        needs: 'سجل آخر 5 جلسات للسهم.',
+        action: 'التحوّل من أفراد إلى كبرى يستحق المتابعة الحثيثة لأن السيولة الثقيلة قد تسبق حركة سعرية.'
+      },
+      {
+        cat: 'liquidity',
+        badge: 'تدوير / امتصاص',
+        badgeCls: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
+        title: 'سيولة عالية محصورة في مدى ضيق',
+        what: 'تظهر عند اجتماع سيولة نسبية مرتفعة جداً (≥1.5× الوسيط) مع مدى سعري يومي ضيق (≤2.5%).',
+        example: 'كميات ضخمة تتبادل الأيدي دون أن يتحرك السعر كثيراً — غالباً ما تعني امتصاص عرض بيعي أو تصريف صامت.',
+        needs: 'يتطلب القيمة + High / Low.',
+        action: 'راقب اتجاه الخروج من هذا النطاق في الجلسة أو الجلستين التاليتين.'
+      },
+      {
+        cat: 'liquidity',
+        badge: 'سيولة داخلة / خارجة تقديرية',
+        badgeCls: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300',
+        title: 'تجميع / تصريف تقديري بناءً على CLV و RVOL',
+        what: 'إذا أغلق السهم قريباً من أعلى سعر للجلسة (CLV ≥ +0.45) مع سيولة ≥1.25× الوسيط يُصنَّف «سيولة داخلة تقديرية». وإذا أغلق قريباً من القاع (CLV ≤ -0.45) مع نفس السيولة يُصنَّف «سيولة خارجة تقديرية».',
+        example: 'تقدير سيولة داخلة 2ج متتالية تعني استمرار ضغط الشراء قرب القمة اليومية لجلستين.',
+        needs: 'يتطلب High / Low / Close.',
+        action: 'تقدير مبني على نهاية الجلسة وليس بديلاً عن تدفق الأوامر اللحظي.'
+      }
+    ];
+
+    let activeGuideCat = 'ALL';
+    function renderSignalsGuide() {
+      const grid = document.getElementById('guideCardsGrid');
+      if (!grid) return;
+      const q = (document.getElementById('guideSearchInput')?.value || '').trim().toLowerCase();
+      const filtered = GUIDE_ITEMS.filter(item => {
+        if (activeGuideCat !== 'ALL' && item.cat !== activeGuideCat) return false;
+        if (q) {
+          const hay = `${item.badge} ${item.title} ${item.what} ${item.example} ${item.action}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full py-10 text-center text-sm text-slate-500">لا توجد إشارة مطابقة لكلمة البحث.</div>`;
+        return;
+      }
+      grid.innerHTML = filtered.map(item => `
+        <article class="guide-card surface-card bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${item.badgeCls}">${escapeHtml(item.badge)}</span>
+            <span class="text-[10px] font-bold text-slate-400 dark:text-slate-500">${escapeHtml(item.needs)}</span>
+          </div>
+          <h3 class="text-sm font-extrabold text-slate-900 dark:text-white leading-snug">${escapeHtml(item.title)}</h3>
+          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHtml(item.what)}</p>
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700/60 text-[11px] text-slate-700 dark:text-slate-200 leading-relaxed">
+            ${escapeHtml(item.example)}
+          </div>
+          <div class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 flex items-start gap-1.5 pt-0.5">
+            <span>←</span>
+            <span>${escapeHtml(item.action)}</span>
+          </div>
+        </article>
+      `).join('');
+    }
+
     // ==================== TABS & EVENTS ====================
     function switchTab(tabName) {
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
@@ -3614,6 +4172,7 @@ function jsonOut(obj) {
       if (btn) btn.classList.add('active');
       if (tabName === 'dashboard') renderDashboard();
       if (tabName === 'compare') renderCompareTab();
+      if (tabName === 'guide') renderSignalsGuide();
     }
 
     function switchImportMode(mode) {
@@ -3637,6 +4196,22 @@ function jsonOut(obj) {
       });
       document.getElementById('goToImportBtn').addEventListener('click', () => switchTab('import'));
       document.getElementById('emptyStartImportBtn').addEventListener('click', () => switchTab('import'));
+      const openGuideBtn = document.getElementById('openGuideFromSessionsBtn');
+      if (openGuideBtn) openGuideBtn.addEventListener('click', () => switchTab('guide'));
+      const guideSearch = document.getElementById('guideSearchInput');
+      if (guideSearch) guideSearch.addEventListener('input', renderSignalsGuide);
+      document.querySelectorAll('.guide-cat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeGuideCat = btn.getAttribute('data-guide-cat') || 'ALL';
+          document.querySelectorAll('.guide-cat-btn').forEach(b => {
+            const act = b === btn;
+            b.className = act
+              ? 'guide-cat-btn active px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap bg-indigo-600 text-white shadow-sm transition'
+              : 'guide-cat-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-indigo-400 transition';
+          });
+          renderSignalsGuide();
+        });
+      });
 
       // Theme toggle
       document.getElementById('themeToggleBtn').addEventListener('click', () => {
@@ -4074,6 +4649,16 @@ function jsonOut(obj) {
         anBtn.classList.toggle('border-indigo-400', state.onlyAnomaly);
         renderSessionsTable();
       });
+      const flipBtn = document.getElementById('filterFlipBtn');
+      if (flipBtn) {
+        flipBtn.addEventListener('click', () => {
+          state.onlyFlip = !state.onlyFlip;
+          flipBtn.classList.toggle('bg-teal-100', state.onlyFlip);
+          flipBtn.classList.toggle('text-teal-800', state.onlyFlip);
+          flipBtn.classList.toggle('border-teal-400', state.onlyFlip);
+          renderSessionsTable();
+        });
+      }
 
       // Cumulative VWAP window selector inside Stock Modal
       document.querySelectorAll('.cum-win-btn').forEach(btn => {
