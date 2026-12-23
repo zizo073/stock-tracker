@@ -129,6 +129,47 @@
     #stockModal, #aliasModal, #syncModal, #backupModal, #installModal, #editSessionModal, #bulkOhlcModal, #reasonModal {
       overscroll-behavior: contain;
     }
+    /* True Fullscreen Mode for TradingView Charts (works on iPhone, Android & Desktop) */
+    #tab-charts.tv-fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      width: 100vw;
+      height: 100dvh;
+      margin: 0 !important;
+      padding: calc(0.45rem + env(safe-area-inset-top, 0px)) 0.45rem calc(0.45rem + env(safe-area-inset-bottom, 0px));
+      background: #f8fafc;
+      display: flex !important;
+      flex-direction: column;
+      gap: 0.4rem;
+      overflow: hidden;
+    }
+    .dark #tab-charts.tv-fullscreen {
+      background: #0b0e14;
+    }
+    #tab-charts.tv-fullscreen > .tv-main-card {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    #tab-charts.tv-fullscreen .tv-workspace {
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+    #tab-charts.tv-fullscreen .tv-canvas-stack {
+      flex: 1 1 auto;
+      min-height: 0;
+      height: 100%;
+    }
+    #tab-charts.tv-fullscreen .tv-canvas-box {
+      flex: 1 1 auto;
+      height: 100% !important;
+      min-height: 220px;
+    }
+    #tvDrawSvg {
+      touch-action: none;
+    }
     .no-scrollbar {
       -ms-overflow-style: none;
       scrollbar-width: none;
@@ -1020,8 +1061,8 @@
           <button id="tvFavToggleBtn" type="button" title="تثبيت/إزالة من المفضلة" class="h-9 w-9 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-[#2a2e39] bg-slate-50 dark:bg-[#1e222d] text-base leading-none text-slate-300 dark:text-slate-600 shrink-0 transition">☆</button>
         </div>
 
-        <!-- Chart Types + Overlays + Fit -->
-        <div class="flex flex-wrap items-center gap-1.5">
+        <!-- Chart Types + Overlays + Fit + Fullscreen (single scrollable strip on mobile) -->
+        <div class="flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-0.5 sm:pb-0">
           <div class="inline-flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-[#1e222d] border border-slate-200 dark:border-[#2a2e39]">
             <button type="button" data-tv-type="candles" class="tv-type-btn h-8 px-2.5 rounded-md text-xs font-bold whitespace-nowrap bg-indigo-600 text-white transition">شموع</button>
             <button type="button" data-tv-type="bars" class="tv-type-btn h-8 px-2.5 rounded-md text-xs font-bold whitespace-nowrap text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-[#2a2e39] transition">أعمدة</button>
@@ -1044,14 +1085,18 @@
           </button>
           <button id="tvToggleVwapBtn" type="button" class="h-9 px-2.5 rounded-lg text-xs font-bold whitespace-nowrap border border-amber-300 bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-700 transition">VWAP</button>
           <button id="tvToggleVolBtn" type="button" class="h-9 px-2.5 rounded-lg text-xs font-bold whitespace-nowrap border border-teal-300 bg-teal-50 text-teal-800 dark:bg-teal-900/30 dark:text-teal-300 dark:border-teal-700 transition">الحجم</button>
-          <button id="tvFitBtn" type="button" title="ملاءمة كل الجلسات" class="h-9 inline-flex items-center gap-1 px-2.5 rounded-lg text-xs font-bold whitespace-nowrap border border-slate-200 dark:border-[#2a2e39] bg-slate-50 dark:bg-[#1e222d] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#2a2e39] transition">
-            <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i> ملاءمة
+          <button id="tvFitBtn" type="button" title="ملاءمة كل الجلسات" class="h-9 inline-flex items-center gap-1 px-2.5 rounded-lg text-xs font-bold whitespace-nowrap border border-slate-200 dark:border-[#2a2e39] bg-slate-50 dark:bg-[#1e222d] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#2a2e39] transition shrink-0">
+            <i data-lucide="scan" class="w-3.5 h-3.5"></i> ملاءمة
+          </button>
+          <button id="tvFullscreenBtn" type="button" title="ملء الشاشة (كمبيوتر وهاتف)" class="h-9 inline-flex items-center gap-1 px-2.5 rounded-lg text-xs font-bold whitespace-nowrap border border-indigo-300 dark:border-indigo-700 bg-indigo-600 hover:bg-indigo-700 text-white transition shrink-0">
+            <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+            <span id="tvFullscreenLabel">ملء الشاشة</span>
           </button>
         </div>
       </div>
 
       <!-- Main TradingView Chart Card -->
-      <div class="surface-card rounded-2xl border border-slate-200 dark:border-[#2a2e39] bg-white dark:bg-[#131722] overflow-hidden">
+      <div class="tv-main-card surface-card rounded-2xl border border-slate-200 dark:border-[#2a2e39] bg-white dark:bg-[#131722] overflow-hidden">
         <!-- Live OHLCV Legend Bar -->
         <div id="tvLegendBar" class="px-3.5 py-2.5 border-b border-slate-100 dark:border-[#2a2e39] flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
           <div class="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
@@ -1068,10 +1113,10 @@
           <button id="tvOpenBulkOhlcBtn" type="button" class="underline hover:text-amber-900 dark:hover:text-amber-100">تحديث OHLC جماعي ←</button>
         </div>
 
-        <!-- Chart Workspace with Left Drawing Toolbar (LTR like TradingView) -->
-        <div class="flex w-full" dir="ltr">
-          <!-- Left Drawing Toolbar (Pro TradingView Toolset) -->
-          <div id="tvDrawToolbar" class="w-10 sm:w-11 shrink-0 border-r border-slate-200 dark:border-[#2a2e39] bg-slate-50 dark:bg-[#1e222d] flex flex-col items-center py-2 gap-1 select-none overflow-y-auto no-scrollbar max-h-[650px]">
+        <!-- Chart Workspace (Horizontal bottom dock on mobile, Left vertical dock on desktop) -->
+        <div class="tv-workspace flex flex-col-reverse sm:flex-row w-full" dir="ltr">
+          <!-- Drawing Toolbar (Pro TradingView Toolset) -->
+          <div id="tvDrawToolbar" class="w-full sm:w-11 shrink-0 border-t sm:border-t-0 sm:border-r border-slate-200 dark:border-[#2a2e39] bg-slate-50 dark:bg-[#1e222d] flex flex-row sm:flex-col items-center justify-start sm:justify-start px-2 sm:px-0 py-1.5 sm:py-2 gap-1.5 sm:gap-1 select-none overflow-x-auto sm:overflow-y-auto no-scrollbar sm:max-h-[650px]">
             <button type="button" data-tv-tool="cursor" title="المؤشر العادي (اضغط أي رسم لتحديده وتعديل شكله أو حذفه)" class="tv-tool-btn w-8 h-8 rounded-lg flex items-center justify-center bg-indigo-600 text-white transition">
               <i data-lucide="crosshair" class="w-4 h-4"></i>
             </button>
@@ -1102,7 +1147,7 @@
             <button type="button" data-tv-tool="text" title="ملاحظة نصية على الشارت" class="tv-tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#2a2e39] transition">
               <i data-lucide="type" class="w-4 h-4"></i>
             </button>
-            <div class="w-6 h-px bg-slate-200 dark:bg-[#2a2e39] my-0.5"></div>
+            <div class="w-px h-5 sm:w-6 sm:h-px bg-slate-200 dark:bg-[#2a2e39] mx-0.5 sm:mx-0 sm:my-0.5 shrink-0"></div>
             <button id="tvUndoDrawBtn" type="button" title="تراجع عن آخر رسم" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#2a2e39] transition">
               <i data-lucide="undo-2" class="w-4 h-4"></i>
             </button>
@@ -1112,13 +1157,13 @@
           </div>
 
           <!-- Right Canvas Stack (Main Chart + Optional RSI Pane) -->
-          <div class="flex-1 min-w-0 flex flex-col">
-            <div class="relative w-full h-[360px] sm:h-[460px] lg:h-[510px]">
+          <div class="tv-canvas-stack flex-1 min-w-0 flex flex-col">
+            <div class="tv-canvas-box relative w-full h-[50dvh] min-h-[340px] sm:h-[470px] lg:h-[520px]">
               <div id="tvChartContainer" class="w-full h-full"></div>
               <svg id="tvDrawSvg" class="absolute inset-0 w-full h-full z-10 pointer-events-none"></svg>
               <div id="tvDrawHint" class="hidden absolute top-2 left-2 z-20 px-2.5 py-1 rounded-md bg-indigo-600/90 text-white text-[11px] font-bold shadow pointer-events-none" dir="rtl"></div>
               <!-- Floating Drawing Style & Delete Bar -->
-              <div id="tvDrawStyleBar" class="hidden absolute top-2 right-16 z-30 flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/95 dark:bg-[#1e222d]/95 border border-slate-300 dark:border-[#363a45] shadow-lg backdrop-blur" dir="rtl">
+              <div id="tvDrawStyleBar" class="hidden absolute bottom-2 left-2 right-2 sm:bottom-auto sm:left-auto sm:top-2 sm:right-16 z-30 flex flex-wrap items-center justify-center sm:justify-start gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/95 dark:bg-[#1e222d]/95 border border-slate-300 dark:border-[#363a45] shadow-lg backdrop-blur" dir="rtl">
                 <div class="flex items-center gap-1" id="tvColorSwatches">
                   <button type="button" data-tv-color="#f59e0b" class="w-5 h-5 rounded-full bg-[#f59e0b] border border-white/60"></button>
                   <button type="button" data-tv-color="#2962FF" class="w-5 h-5 rounded-full bg-[#2962FF] border border-white/60"></button>
@@ -5255,7 +5300,7 @@ hline(30, title="تشبع بيع", color=color.green)`,
           barSpacing: 16,
           minBarSpacing: 3,
         },
-        handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
+        handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true },
         handleScale: { axisPressedMouseMove: true, mouseWheel: true, pinch: true },
       });
 
@@ -5675,6 +5720,41 @@ hline(30, title="تشبع بيع", color=color.green)`,
         tvState.showVolume = !tvState.showVolume;
         renderTradingViewTab();
       });
+      const setTvFullscreen = (on) => {
+        const sec = document.getElementById('tab-charts');
+        const lbl = document.getElementById('tvFullscreenLabel');
+        if (!sec) return;
+        sec.classList.toggle('tv-fullscreen', on);
+        document.body.style.overflow = on ? 'hidden' : '';
+        if (lbl) lbl.textContent = on ? 'خروج' : 'ملء الشاشة';
+        if (on && sec.requestFullscreen && window.innerWidth >= 768) {
+          sec.requestFullscreen().catch(() => {});
+        } else if (!on && document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        }
+        setTimeout(() => {
+          const container = document.getElementById('tvChartContainer');
+          const rsiContainer = document.getElementById('tvRsiContainer');
+          if (tvState.chart && container && container.clientWidth > 0 && container.clientHeight > 0) {
+            tvState.chart.applyOptions({ width: container.clientWidth, height: container.clientHeight });
+            tvState.chart.timeScale().fitContent();
+          }
+          if (tvState.rsiChart && rsiContainer && rsiContainer.clientWidth > 0) {
+            tvState.rsiChart.applyOptions({ width: rsiContainer.clientWidth, height: 135 });
+          }
+          renderTvDrawings();
+        }, 60);
+      };
+      document.getElementById('tvFullscreenBtn')?.addEventListener('click', () => {
+        const sec = document.getElementById('tab-charts');
+        setTvFullscreen(!sec?.classList.contains('tv-fullscreen'));
+      });
+      document.addEventListener('fullscreenchange', () => {
+        if (!document.fullscreenElement) {
+          const sec = document.getElementById('tab-charts');
+          if (sec?.classList.contains('tv-fullscreen')) setTvFullscreen(false);
+        }
+      });
       document.getElementById('tvFitBtn')?.addEventListener('click', () => {
         tvState.chart?.timeScale().fitContent();
       });
@@ -5959,7 +6039,7 @@ hline(30, title="تشبع بيع", color=color.green)`,
         tvState.dragState = null;
         if (tvState.chart) {
           tvState.chart.applyOptions({
-            handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
+            handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true },
             handleScale: { axisPressedMouseMove: true, mouseWheel: true, pinch: true },
           });
         }
@@ -5997,6 +6077,10 @@ hline(30, title="تشبع بيع", color=color.green)`,
         if ((e.key === 'Delete' || e.key === 'Backspace') && tvState.selectedDrawIdx >= 0) {
           document.getElementById('tvDeleteSelectedBtn')?.click();
         } else if (e.key === 'Escape') {
+          if (document.getElementById('tab-charts')?.classList.contains('tv-fullscreen') && !tvState.pendingPoint && tvState.selectedDrawIdx < 0) {
+            setTvFullscreen(false);
+            return;
+          }
           tvState.activeTool = 'cursor';
           tvState.pendingPoint = null;
           tvState.previewPoint = null;
