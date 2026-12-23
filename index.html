@@ -12,6 +12,7 @@
   <meta name="application-name" content="مرصد الأسهم" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -242,6 +243,10 @@
         <button data-tab="import" class="nav-tab inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700/70">
           <i data-lucide="file-code-2" class="w-4 h-4"></i>
           استخراج واستيراد البيانات
+        </button>
+        <button data-tab="charts" class="nav-tab inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700/70">
+          <i data-lucide="candlestick-chart" class="w-4 h-4"></i>
+          الشارات
         </button>
         <button data-tab="compare" class="nav-tab inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700/70">
           <i data-lucide="git-compare" class="w-4 h-4"></i>
@@ -997,6 +1002,185 @@
       </div>
     </section>
 
+    <!-- ==================== TAB: TRADINGVIEW CHARTS (الشارات) ==================== -->
+    <section id="tab-charts" class="tab-panel hidden fade-in space-y-3">
+      <!-- Toolbar -->
+      <div class="surface-card bg-white dark:bg-[#131722] rounded-2xl border border-slate-200 dark:border-[#2a2e39] p-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+        <!-- Symbol Picker + Prev/Next -->
+        <div class="flex items-center gap-1.5 min-w-0">
+          <button id="tvPrevSymBtn" type="button" title="السهم السابق" class="h-9 w-9 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-[#2a2e39] bg-slate-50 dark:bg-[#1e222d] hover:bg-slate-100 dark:hover:bg-[#2a2e39] text-slate-600 dark:text-slate-300 shrink-0 transition">
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+          <select id="tvSymbolSelect" class="h-9 flex-1 min-w-[140px] max-w-[240px] text-xs sm:text-sm font-extrabold rounded-lg border border-slate-300 dark:border-[#2a2e39] bg-slate-50 dark:bg-[#1e222d] text-slate-900 dark:text-slate-100 px-3 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="">اختر سهماً...</option>
+          </select>
+          <button id="tvNextSymBtn" type="button" title="السهم التالي" class="h-9 w-9 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-[#2a2e39] bg-slate-50 dark:bg-[#1e222d] hover:bg-slate-100 dark:hover:bg-[#2a2e39] text-slate-600 dark:text-slate-300 shrink-0 transition">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          </button>
+          <button id="tvFavToggleBtn" type="button" title="تثبيت/إزالة من المفضلة" class="h-9 w-9 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-[#2a2e39] bg-slate-50 dark:bg-[#1e222d] text-base leading-none text-slate-300 dark:text-slate-600 shrink-0 transition">☆</button>
+        </div>
+
+        <!-- Chart Types + Overlays + Fit -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <div class="inline-flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-[#1e222d] border border-slate-200 dark:border-[#2a2e39]">
+            <button type="button" data-tv-type="candles" class="tv-type-btn h-8 px-2.5 rounded-md text-xs font-bold whitespace-nowrap bg-indigo-600 text-white transition">شموع</button>
+            <button type="button" data-tv-type="bars" class="tv-type-btn h-8 px-2.5 rounded-md text-xs font-bold whitespace-nowrap text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-[#2a2e39] transition">أعمدة</button>
+            <button type="button" data-tv-type="line" class="tv-type-btn h-8 px-2.5 rounded-md text-xs font-bold whitespace-nowrap text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-[#2a2e39] transition">خط</button>
+            <button type="button" data-tv-type="area" class="tv-type-btn h-8 px-2.5 rounded-md text-xs font-bold whitespace-nowrap text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-[#2a2e39] transition">مساحة</button>
+          </div>
+          <button id="tvOpenIndicatorsBtn" type="button" class="h-9 inline-flex items-center gap-1 px-2.5 rounded-lg text-xs font-bold whitespace-nowrap border border-indigo-300 bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 dark:border-indigo-700 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition">
+            <span class="font-serif italic text-sm leading-none">fx</span>
+            المؤشرات
+            <span id="tvIndCountBadge" class="px-1.5 py-0.2 rounded-full bg-indigo-600 text-white text-[10px] leading-4">2</span>
+          </button>
+          <button id="tvOpenHistModalBtn" type="button" title="استيراد بيانات OHLCV تاريخية للشارت فقط (منفصلة تماماً عن سجل الجلسات)" class="h-9 inline-flex items-center gap-1 px-2.5 rounded-lg text-xs font-bold whitespace-nowrap border border-sky-300 bg-sky-50 text-sky-700 dark:bg-sky-900/30 dark:text-sky-300 dark:border-sky-700 hover:bg-sky-100 dark:hover:bg-sky-900/50 transition">
+            <i data-lucide="history" class="w-3.5 h-3.5"></i>
+            بيانات الشارت
+            <span id="tvHistCountBadge" class="hidden px-1.5 py-0.2 rounded-full bg-sky-600 text-white text-[10px] leading-4">0</span>
+          </button>
+          <button id="tvOpenPineBtn" type="button" class="h-9 inline-flex items-center gap-1 px-2.5 rounded-lg text-xs font-bold whitespace-nowrap border border-emerald-300 bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-700 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition">
+            <i data-lucide="code-2" class="w-3.5 h-3.5"></i>
+            Pine Script
+          </button>
+          <button id="tvToggleVwapBtn" type="button" class="h-9 px-2.5 rounded-lg text-xs font-bold whitespace-nowrap border border-amber-300 bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-700 transition">VWAP</button>
+          <button id="tvToggleVolBtn" type="button" class="h-9 px-2.5 rounded-lg text-xs font-bold whitespace-nowrap border border-teal-300 bg-teal-50 text-teal-800 dark:bg-teal-900/30 dark:text-teal-300 dark:border-teal-700 transition">الحجم</button>
+          <button id="tvFitBtn" type="button" title="ملاءمة كل الجلسات" class="h-9 inline-flex items-center gap-1 px-2.5 rounded-lg text-xs font-bold whitespace-nowrap border border-slate-200 dark:border-[#2a2e39] bg-slate-50 dark:bg-[#1e222d] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#2a2e39] transition">
+            <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i> ملاءمة
+          </button>
+        </div>
+      </div>
+
+      <!-- Main TradingView Chart Card -->
+      <div class="surface-card rounded-2xl border border-slate-200 dark:border-[#2a2e39] bg-white dark:bg-[#131722] overflow-hidden">
+        <!-- Live OHLCV Legend Bar -->
+        <div id="tvLegendBar" class="px-3.5 py-2.5 border-b border-slate-100 dark:border-[#2a2e39] flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
+            <span id="tvLegSymbol" class="font-extrabold text-sm text-slate-900 dark:text-white">—</span>
+            <span id="tvLegDate" class="text-[11px] font-semibold text-slate-400 tabular-nums"></span>
+            <span id="tvLegOhlc" dir="ltr" class="inline-flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] font-bold tabular-nums"></span>
+          </div>
+          <div id="tvLegExtra" class="flex flex-wrap items-center gap-2 text-[11px] font-bold tabular-nums"></div>
+        </div>
+
+        <!-- Notice for missing OHLC sessions -->
+        <div id="tvMissingOhlcNotice" class="hidden px-3.5 py-2 bg-amber-50 dark:bg-amber-950/30 border-b border-amber-200 dark:border-amber-800/60 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-amber-800 dark:text-amber-200">
+          <span id="tvMissingOhlcText"></span>
+          <button id="tvOpenBulkOhlcBtn" type="button" class="underline hover:text-amber-900 dark:hover:text-amber-100">تحديث OHLC جماعي ←</button>
+        </div>
+
+        <!-- Chart Workspace with Left Drawing Toolbar (LTR like TradingView) -->
+        <div class="flex w-full" dir="ltr">
+          <!-- Left Drawing Toolbar (Pro TradingView Toolset) -->
+          <div id="tvDrawToolbar" class="w-10 sm:w-11 shrink-0 border-r border-slate-200 dark:border-[#2a2e39] bg-slate-50 dark:bg-[#1e222d] flex flex-col items-center py-2 gap-1 select-none overflow-y-auto no-scrollbar max-h-[650px]">
+            <button type="button" data-tv-tool="cursor" title="المؤشر العادي (اضغط أي رسم لتحديده وتعديل شكله أو حذفه)" class="tv-tool-btn w-8 h-8 rounded-lg flex items-center justify-center bg-indigo-600 text-white transition">
+              <i data-lucide="crosshair" class="w-4 h-4"></i>
+            </button>
+            <button type="button" data-tv-tool="trendline" title="خط اتجاه (Trendline)" class="tv-tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#2a2e39] transition">
+              <i data-lucide="trending-up" class="w-4 h-4"></i>
+            </button>
+            <button type="button" data-tv-tool="ray" title="شعاع ممتد (Ray)" class="tv-tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#2a2e39] transition">
+              <i data-lucide="move-up-right" class="w-4 h-4"></i>
+            </button>
+            <button type="button" data-tv-tool="infoline" title="خط معلومات (Info Line: السعر، النسبة، عدد الشموع)" class="tv-tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#2a2e39] transition">
+              <span class="text-[10px] font-extrabold leading-none">Info</span>
+            </button>
+            <button type="button" data-tv-tool="hline" title="خط أفقي (دعم / مقاومة)" class="tv-tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#2a2e39] transition">
+              <i data-lucide="minus" class="w-4 h-4"></i>
+            </button>
+            <button type="button" data-tv-tool="vline" title="خط عمودي (تحديد جلسة)" class="tv-tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#2a2e39] transition">
+              <span class="font-bold text-sm leading-none">|</span>
+            </button>
+            <button type="button" data-tv-tool="fib" title="تصحيح فيبوناتشي (Fibonacci Retracement)" class="tv-tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#2a2e39] transition">
+              <span class="text-[10px] font-extrabold leading-none">Fib</span>
+            </button>
+            <button type="button" data-tv-tool="rect" title="مستطيل / منطقة عرض وطلب" class="tv-tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#2a2e39] transition">
+              <i data-lucide="square" class="w-4 h-4"></i>
+            </button>
+            <button type="button" data-tv-tool="ruler" title="مسطرة قياس السعر والنسبة" class="tv-tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#2a2e39] transition">
+              <i data-lucide="ruler" class="w-4 h-4"></i>
+            </button>
+            <button type="button" data-tv-tool="text" title="ملاحظة نصية على الشارت" class="tv-tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#2a2e39] transition">
+              <i data-lucide="type" class="w-4 h-4"></i>
+            </button>
+            <div class="w-6 h-px bg-slate-200 dark:bg-[#2a2e39] my-0.5"></div>
+            <button id="tvUndoDrawBtn" type="button" title="تراجع عن آخر رسم" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#2a2e39] transition">
+              <i data-lucide="undo-2" class="w-4 h-4"></i>
+            </button>
+            <button id="tvClearDrawBtn" type="button" title="مسح كل الرسومات على هذا السهم" class="w-8 h-8 rounded-lg flex items-center justify-center text-rose-500 hover:bg-rose-100 dark:hover:bg-rose-900/30 transition">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Right Canvas Stack (Main Chart + Optional RSI Pane) -->
+          <div class="flex-1 min-w-0 flex flex-col">
+            <div class="relative w-full h-[360px] sm:h-[460px] lg:h-[510px]">
+              <div id="tvChartContainer" class="w-full h-full"></div>
+              <svg id="tvDrawSvg" class="absolute inset-0 w-full h-full z-10 pointer-events-none"></svg>
+              <div id="tvDrawHint" class="hidden absolute top-2 left-2 z-20 px-2.5 py-1 rounded-md bg-indigo-600/90 text-white text-[11px] font-bold shadow pointer-events-none" dir="rtl"></div>
+              <!-- Floating Drawing Style & Delete Bar -->
+              <div id="tvDrawStyleBar" class="hidden absolute top-2 right-16 z-30 flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/95 dark:bg-[#1e222d]/95 border border-slate-300 dark:border-[#363a45] shadow-lg backdrop-blur" dir="rtl">
+                <div class="flex items-center gap-1" id="tvColorSwatches">
+                  <button type="button" data-tv-color="#f59e0b" class="w-5 h-5 rounded-full bg-[#f59e0b] border border-white/60"></button>
+                  <button type="button" data-tv-color="#2962FF" class="w-5 h-5 rounded-full bg-[#2962FF] border border-white/60"></button>
+                  <button type="button" data-tv-color="#26a69a" class="w-5 h-5 rounded-full bg-[#26a69a] border border-white/60"></button>
+                  <button type="button" data-tv-color="#ef5350" class="w-5 h-5 rounded-full bg-[#ef5350] border border-white/60"></button>
+                  <button type="button" data-tv-color="#a855f7" class="w-5 h-5 rounded-full bg-[#a855f7] border border-white/60"></button>
+                  <button type="button" data-tv-color="#94a3b8" class="w-5 h-5 rounded-full bg-[#94a3b8] border border-white/60"></button>
+                </div>
+                <select id="tvStyleWidth" class="h-7 text-[11px] font-bold rounded-md border border-slate-200 dark:border-[#363a45] bg-slate-50 dark:bg-[#131722] px-1.5">
+                  <option value="1">1px</option>
+                  <option value="2" selected>2px</option>
+                  <option value="3">3px</option>
+                  <option value="4">4px</option>
+                </select>
+                <select id="tvStyleDash" class="h-7 text-[11px] font-bold rounded-md border border-slate-200 dark:border-[#363a45] bg-slate-50 dark:bg-[#131722] px-1.5">
+                  <option value="solid">صلب</option>
+                  <option value="dashed">متقطع</option>
+                  <option value="dotted">منقّط</option>
+                </select>
+                <div id="tvStylePrices" class="hidden flex items-center gap-1" dir="ltr">
+                  <input id="tvStyleP1" type="number" step="0.01" title="السعر الأول" class="w-16 h-7 px-1.5 text-[11px] font-bold rounded-md border border-slate-200 dark:border-[#363a45] bg-slate-50 dark:bg-[#131722] tabular-nums" />
+                  <input id="tvStyleP2" type="number" step="0.01" title="السعر الثاني" class="hidden w-16 h-7 px-1.5 text-[11px] font-bold rounded-md border border-slate-200 dark:border-[#363a45] bg-slate-50 dark:bg-[#131722] tabular-nums" />
+                </div>
+                <button id="tvOpenFibSettingsBtn" type="button" class="hidden h-7 px-2 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300 text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap">
+                  <i data-lucide="settings-2" class="w-3.5 h-3.5"></i> مستويات Fib
+                </button>
+                <button id="tvDeleteSelectedBtn" type="button" title="حذف الرسم المحدد" class="h-7 px-2 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-900/30 dark:text-rose-400 text-[11px] font-bold inline-flex items-center gap-1">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> حذف
+                </button>
+                <button id="tvCloseStyleBarBtn" type="button" title="إغلاق" class="h-7 w-7 rounded-md hover:bg-slate-100 dark:hover:bg-[#2a2e39] inline-flex items-center justify-center text-slate-400">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+              <div id="tvChartEmpty" class="hidden absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 p-6 text-center bg-white/95 dark:bg-[#131722]/95" dir="rtl">
+                <i data-lucide="candlestick-chart" class="w-10 h-10 text-slate-300 dark:text-slate-600"></i>
+                <p id="tvChartEmptyTitle" class="text-sm font-extrabold text-slate-700 dark:text-slate-200">لا توجد بيانات شموع كافية لعرض الشارت</p>
+                <p id="tvChartEmptySub" class="text-xs text-slate-500 dark:text-slate-400 max-w-md">أدخل بيانات الفتح والأعلى والأدنى والإغلاق (OHLC) لهذا السهم أو بدّل إلى نوع «خط» لعرض الأسعار المتاحة.</p>
+              </div>
+            </div>
+            <!-- Optional RSI (14) Sub-Pane -->
+            <div id="tvRsiWrap" class="hidden border-t border-slate-200 dark:border-[#2a2e39] relative w-full h-[135px] bg-white dark:bg-[#131722]">
+              <span class="absolute top-1 left-2 z-10 text-[10px] font-extrabold text-purple-600 dark:text-purple-400 pointer-events-none">RSI (14)</span>
+              <div id="tvRsiContainer" class="w-full h-full"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Helpful Footer Hint -->
+        <div class="px-3.5 py-2 border-t border-slate-100 dark:border-[#2a2e39] flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+          <div class="flex flex-wrap items-center gap-2">
+            <span>المصدر:</span>
+            <select id="tvDataSourceSelect" class="h-6 text-[11px] font-bold rounded-md border border-slate-200 dark:border-[#2a2e39] bg-slate-50 dark:bg-[#1e222d] px-1.5">
+              <option value="merged">مدمج (بيانات الشارت + سجل الجلسات)</option>
+              <option value="chart_only">بيانات الشارت فقط (منفصلة)</option>
+              <option value="sessions_only">سجل الجلسات فقط</option>
+            </select>
+          </div>
+          <span id="tvBarsCount" class="font-bold tabular-nums"></span>
+        </div>
+      </div>
+    </section>
+
     <!-- ==================== TAB 5: SIGNALS GUIDE ==================== -->
     <section id="tab-guide" class="tab-panel hidden fade-in space-y-4">
       <div class="surface-card bg-gradient-to-l from-indigo-600 to-indigo-700 dark:from-indigo-900 dark:to-slate-900 text-white rounded-2xl p-4 sm:p-6 border border-indigo-500/30 flex flex-wrap items-center justify-between gap-4">
@@ -1048,9 +1232,15 @@
           <h3 id="modalStockTitle" class="text-lg font-extrabold"></h3>
           <p id="modalStockSubtitle" class="text-xs text-slate-500"></p>
         </div>
-        <button id="closeStockModal" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="modalOpenTvChartBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 transition">
+            <i data-lucide="candlestick-chart" class="w-3.5 h-3.5"></i>
+            الشارت
+          </button>
+          <button id="closeStockModal" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
       </div>
       <div id="modalKpis" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
       <!-- Cumulative VWAP / Cost Basis Calculator -->
@@ -1770,10 +1960,30 @@
     }
   }
 
+  // Optional isolated ChartData tab (never affects Sessions / Aliases / Meta)
+  var chartSheet = ss.getSheetByName('ChartData');
+  var chartData = { history: {}, drawings: {}, indicators: null, pineScripts: null };
+  if (chartSheet && chartSheet.getLastRow() > 1) {
+    var cRows = chartSheet.getRange(2, 1, chartSheet.getLastRow() - 1, 2).getValues();
+    for (var ci = 0; ci < cRows.length; ci++) {
+      var ck = String(cRows[ci][0] || '');
+      var cv = String(cRows[ci][1] || '');
+      if (!ck || !cv) continue;
+      try {
+        var parsed = JSON.parse(cv);
+        if (ck.indexOf('hist:') === 0) chartData.history[ck.slice(5)] = parsed;
+        else if (ck.indexOf('draw:') === 0) chartData.drawings[ck.slice(5)] = parsed;
+        else if (ck === 'ind') chartData.indicators = parsed;
+        else if (ck === 'pine') chartData.pineScripts = parsed;
+      } catch (err) {}
+    }
+  }
+
   return jsonOut({
     ok: true,
     records: records,
     aliases: aliases,
+    chartData: chartData,
     currency: meta.currency || '',
     autoApplyAliases: meta.autoApplyAliases === undefined ? true : String(meta.autoApplyAliases) === 'true',
     updatedAt: meta.updatedAt || ''
@@ -1783,6 +1993,27 @@
 function doPost(e) {
   var body = JSON.parse(e.postData.contents || '{}');
   var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  // Isolated ChartData write — NEVER touches Sessions, Aliases, or Meta!
+  if (body.mode === 'chart_only' && body.chartData) {
+    var chartSheet = ss.getSheetByName('ChartData') || ss.insertSheet('ChartData');
+    chartSheet.clear();
+    chartSheet.appendRow(['key', 'json']);
+    var cd = body.chartData;
+    var rows = [];
+    var hObj = cd.history || {};
+    Object.keys(hObj).forEach(function(sym) {
+      if (Array.isArray(hObj[sym]) && hObj[sym].length > 0) rows.push(['hist:' + sym, JSON.stringify(hObj[sym])]);
+    });
+    var dObj = cd.drawings || {};
+    Object.keys(dObj).forEach(function(sym) {
+      if (Array.isArray(dObj[sym]) && dObj[sym].length > 0) rows.push(['draw:' + sym, JSON.stringify(dObj[sym])]);
+    });
+    if (cd.indicators) rows.push(['ind', JSON.stringify(cd.indicators)]);
+    if (Array.isArray(cd.pineScripts)) rows.push(['pine', JSON.stringify(cd.pineScripts)]);
+    if (rows.length > 0) chartSheet.getRange(2, 1, rows.length, 2).setValues(rows);
+    return jsonOut({ ok: true, mode: 'chart_only', rows: rows.length, updatedAt: new Date().toISOString() });
+  }
 
   var sessionsSheet = ss.getSheetByName('Sessions') || ss.insertSheet('Sessions');
   sessionsSheet.clear();
@@ -1923,6 +2154,40 @@ function jsonOut(obj) {
       }
     }
 
+    let chartSyncTimer = null;
+    function scheduleChartSyncPush() {
+      if (!state.sync || !state.sync.autoSync || !(state.sync.url || '').trim()) return;
+      clearTimeout(chartSyncTimer);
+      chartSyncTimer = setTimeout(() => { pushChartDataToSheets(true); }, 1800);
+    }
+
+    async function pushChartDataToSheets(silent = true) {
+      const url = (state.sync.url || '').trim();
+      if (!url || typeof tvState === 'undefined') return false;
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            mode: 'chart_only',
+            chartData: {
+              history: tvState.chartHistoryBySymbol || {},
+              drawings: tvState.drawingsBySymbol || {},
+              indicators: tvState.indicators || {},
+              pineScripts: tvState.pineScripts || [],
+            },
+          }),
+        });
+        const data = await res.json();
+        if (!data || !data.ok) throw new Error('Chart sync failed');
+        if (!silent) showToast('تمت مزامنة بيانات الشارت والرسومات مع Google Sheets', 'success');
+        return true;
+      } catch (e) {
+        if (!silent) showToast('تعذر رفع بيانات الشارت إلى Google Sheets', 'error');
+        return false;
+      }
+    }
+
     async function pullFromGoogleSheets(silent = false) {
       const url = (state.sync.url || '').trim();
       if (!url) {
@@ -1973,6 +2238,45 @@ function jsonOut(obj) {
             for (const a of state.aliases) aMap.set(normalizeCompanyKey(a.from), a);
             for (const a of data.aliases) aMap.set(normalizeCompanyKey(a.from), a);
             state.aliases = [...aMap.values()];
+          }
+        }
+        // Merge isolated ChartData tab if present (never wipes local data if cloud is empty)
+        if (data.chartData && typeof tvState !== 'undefined') {
+          const cd = data.chartData;
+          if (cd.history && typeof cd.history === 'object') {
+            for (const [sym, arr] of Object.entries(cd.history)) {
+              if (!Array.isArray(arr) || arr.length === 0) continue;
+              const localArr = tvState.chartHistoryBySymbol[sym] || [];
+              const m = new Map();
+              for (const x of arr) if (x && x.time) m.set(x.time, x);
+              for (const x of localArr) if (x && x.time) m.set(x.time, x);
+              tvState.chartHistoryBySymbol[sym] = [...m.values()].sort((a, b) => a.time.localeCompare(b.time));
+            }
+            try { localStorage.setItem(TV_HIST_KEY, JSON.stringify(tvState.chartHistoryBySymbol)); } catch {}
+          }
+          if (cd.drawings && typeof cd.drawings === 'object') {
+            for (const [sym, arr] of Object.entries(cd.drawings)) {
+              if (!Array.isArray(arr)) continue;
+              const localD = tvState.drawingsBySymbol[sym] || [];
+              if (localD.length === 0 && arr.length > 0) {
+                tvState.drawingsBySymbol[sym] = arr;
+              }
+            }
+            try { localStorage.setItem(TV_DRAW_KEY, JSON.stringify(tvState.drawingsBySymbol)); } catch {}
+          }
+          if (cd.indicators && typeof cd.indicators === 'object') {
+            tvState.indicators = Object.assign({}, tvState.indicators, cd.indicators);
+            try { localStorage.setItem(TV_IND_KEY, JSON.stringify(tvState.indicators)); } catch {}
+          }
+          if (Array.isArray(cd.pineScripts) && cd.pineScripts.length > 0) {
+            const pMap = new Map();
+            for (const p of cd.pineScripts) if (p && p.name) pMap.set(p.name, p);
+            for (const p of (tvState.pineScripts || [])) if (p && p.name) pMap.set(p.name, p);
+            tvState.pineScripts = [...pMap.values()];
+            try { localStorage.setItem(TV_PINE_KEY, JSON.stringify(tvState.pineScripts)); } catch {}
+          }
+          if (!document.getElementById('tab-charts')?.classList.contains('hidden')) {
+            renderTradingViewTab();
           }
         }
         if (data.currency) state.currency = data.currency;
@@ -4027,6 +4331,1115 @@ function jsonOut(obj) {
     }
 
 
+
+    // ==================== TRADINGVIEW CHARTS CONTROLLER ====================
+    const TV_IND_KEY = 'stock_tracker_tv_indicators_v1';
+    const TV_DRAW_KEY = 'stock_tracker_tv_drawings_v1';
+    const TV_PINE_KEY = 'stock_tracker_tv_pines_v1';
+    const TV_HIST_KEY = 'stock_tracker_tv_history_v1';
+    function loadTvJson(key, fallback) {
+      try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; }
+    }
+    function saveTvJson(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+      if (typeof scheduleChartSyncPush === 'function') scheduleChartSyncPush();
+    }
+
+    const tvState = {
+      symbol: '',
+      chartType: 'candles', // 'candles' | 'bars' | 'line' | 'area'
+      showVwap: true,
+      showVolume: true,
+      indicators: Object.assign(
+        { sma5: false, sma10: false, sma20: false, ema9: false, ema21: false, bb: false, rsi: false },
+        loadTvJson(TV_IND_KEY, {})
+      ),
+      activeTool: 'cursor', // 'cursor' | 'hline' | 'vline' | 'ray' | 'trendline' | 'fib' | 'rect' | 'ruler' | 'text'
+      pendingPoint: null,
+      previewPoint: null,
+      pendingTextPoint: null,
+      selectedDrawIdx: -1,
+      dragState: null, // { idx, mode: 'p1'|'p2'|'body', startPt, orig }
+      defaultStyle: { color: '#f59e0b', width: 2, dash: 'solid' },
+      defaultFibLevels: [
+        { lvl: 0, c: '#787b86', enabled: true },
+        { lvl: 0.236, c: '#ef5350', enabled: true },
+        { lvl: 0.382, c: '#f59e0b', enabled: true },
+        { lvl: 0.5, c: '#26a69a', enabled: true },
+        { lvl: 0.618, c: '#2962FF', enabled: true },
+        { lvl: 0.786, c: '#a855f7', enabled: true },
+        { lvl: 1, c: '#787b86', enabled: true },
+      ],
+      defaultFibShowBg: true,
+      drawingsBySymbol: loadTvJson(TV_DRAW_KEY, {}),
+      pineScripts: loadTvJson(TV_PINE_KEY, []),
+      chartHistoryBySymbol: loadTvJson(TV_HIST_KEY, {}),
+      dataSource: 'merged', // 'merged' | 'chart_only' | 'sessions_only'
+      orderedTimes: [],
+      chart: null,
+      rsiChart: null,
+      mainSeries: null,
+      volSeries: null,
+      vwapSeries: null,
+      resizeObserver: null,
+      pointsByTime: {},
+      latestPoint: null,
+    };
+
+    function calcSmaSeries(pts, period) {
+      const out = [];
+      for (let i = period - 1; i < pts.length; i++) {
+        let sum = 0;
+        for (let j = i - period + 1; j <= i; j++) sum += pts[j].value;
+        out.push({ time: pts[i].time, value: Number((sum / period).toFixed(4)) });
+      }
+      return out;
+    }
+
+    function calcEmaSeries(pts, period) {
+      if (pts.length < period) return [];
+      const k = 2 / (period + 1);
+      let sum = 0;
+      for (let i = 0; i < period; i++) sum += pts[i].value;
+      let ema = sum / period;
+      const out = [{ time: pts[period - 1].time, value: Number(ema.toFixed(4)) }];
+      for (let i = period; i < pts.length; i++) {
+        ema = pts[i].value * k + ema * (1 - k);
+        out.push({ time: pts[i].time, value: Number(ema.toFixed(4)) });
+      }
+      return out;
+    }
+
+    function calcBbSeries(pts, period, mult) {
+      const upper = [], lower = [], mid = [];
+      for (let i = period - 1; i < pts.length; i++) {
+        let sum = 0;
+        for (let j = i - period + 1; j <= i; j++) sum += pts[j].value;
+        const mean = sum / period;
+        let vsum = 0;
+        for (let j = i - period + 1; j <= i; j++) vsum += (pts[j].value - mean) ** 2;
+        const sd = Math.sqrt(vsum / period);
+        const t = pts[i].time;
+        mid.push({ time: t, value: Number(mean.toFixed(4)) });
+        upper.push({ time: t, value: Number((mean + mult * sd).toFixed(4)) });
+        lower.push({ time: t, value: Number((mean - mult * sd).toFixed(4)) });
+      }
+      return { upper, mid, lower };
+    }
+
+    function calcRsiSeries(pts, period) {
+      if (pts.length <= period) return [];
+      let gain = 0, loss = 0;
+      for (let i = 1; i <= period; i++) {
+        const diff = pts[i].value - pts[i - 1].value;
+        if (diff >= 0) gain += diff; else loss -= diff;
+      }
+      let avgGain = gain / period;
+      let avgLoss = loss / period;
+      const out = [];
+      const pushRsi = (t) => {
+        const rs = avgLoss === 0 ? 100 : avgGain / avgLoss;
+        const val = avgLoss === 0 ? 100 : (100 - 100 / (1 + rs));
+        out.push({ time: t, value: Number(val.toFixed(2)) });
+      };
+      pushRsi(pts[period].time);
+      for (let i = period + 1; i < pts.length; i++) {
+        const diff = pts[i].value - pts[i - 1].value;
+        avgGain = (avgGain * (period - 1) + (diff > 0 ? diff : 0)) / period;
+        avgLoss = (avgLoss * (period - 1) + (diff < 0 ? -diff : 0)) / period;
+        pushRsi(pts[i].time);
+      }
+      return out;
+    }
+
+    function tvCoordToPoint(clientX, clientY) {
+      const svg = document.getElementById('tvDrawSvg');
+      if (!svg || !tvState.chart || !tvState.mainSeries) return null;
+      const rect = svg.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      const price = tvState.mainSeries.coordinateToPrice(y);
+      if (!Number.isFinite(price)) return null;
+      const tRaw = tvState.chart.timeScale().coordinateToTime(x);
+      let time = null;
+      if (typeof tRaw === 'string') time = tRaw;
+      else if (tRaw && typeof tRaw === 'object' && 'year' in tRaw) {
+        time = `${tRaw.year}-${String(tRaw.month).padStart(2, '0')}-${String(tRaw.day).padStart(2, '0')}`;
+      } else if (tvState.orderedTimes.length > 0) {
+        // Fallback to nearest visible bar
+        const logical = tvState.chart.timeScale().coordinateToLogical(x);
+        if (Number.isFinite(logical)) {
+          const idx = Math.max(0, Math.min(tvState.orderedTimes.length - 1, Math.round(logical)));
+          time = tvState.orderedTimes[idx];
+        }
+      }
+      if (!time) return null;
+      return { time, price: Number(price.toFixed(4)) };
+    }
+
+    function dashArrayForStyle(dash) {
+      if (dash === 'dashed') return '7,5';
+      if (dash === 'dotted') return '2,4';
+      return '';
+    }
+
+    function buildDrawingSvg(d, idx, w, h, toX, toY, isSelected, isPreview) {
+      const col = d.color || (d.type === 'hline' ? '#f59e0b' : d.type === 'rect' ? '#6366f1' : '#2962FF');
+      const sw = Number(d.width) || 2;
+      const da = dashArrayForStyle(d.dash || (d.type === 'hline' ? 'dashed' : 'solid'));
+      const dashAttr = da ? `stroke-dasharray="${da}"` : '';
+      const hitAttrs = isPreview ? 'style="pointer-events:none;"' : `data-draw-idx="${idx}" style="pointer-events:stroke;cursor:pointer;"`;
+      const hitAllAttrs = isPreview ? 'style="pointer-events:none;"' : `data-draw-idx="${idx}" style="pointer-events:all;cursor:pointer;"`;
+      const op = isPreview ? 'opacity="0.72"' : '';
+      const parts = [];
+
+      if (d.type === 'hline') {
+        const y = toY(d.price);
+        if (y === null || !Number.isFinite(y)) return '';
+        parts.push(`<line x1="0" y1="${y}" x2="${w}" y2="${y}" stroke="${col}" stroke-width="${sw}" ${dashAttr} ${op} />`);
+        if (!isPreview) parts.push(`<line x1="0" y1="${y}" x2="${w}" y2="${y}" stroke="transparent" stroke-width="14" ${hitAttrs} />`);
+        parts.push(`<rect x="6" y="${y - 16}" width="58" height="15" rx="3" fill="${col}" ${hitAllAttrs} />`);
+        parts.push(`<text x="35" y="${y - 5}" text-anchor="middle" fill="#fff" font-size="10" font-weight="700" style="pointer-events:none;">${d.price.toFixed(2)}</text>`);
+      } else if (d.type === 'vline') {
+        const x = toX(d.time);
+        if (x === null || !Number.isFinite(x)) return '';
+        parts.push(`<line x1="${x}" y1="0" x2="${x}" y2="${h}" stroke="${col}" stroke-width="${sw}" ${dashAttr} ${op} />`);
+        if (!isPreview) parts.push(`<line x1="${x}" y1="0" x2="${x}" y2="${h}" stroke="transparent" stroke-width="14" ${hitAttrs} />`);
+      } else if (d.type === 'trendline' || d.type === 'ray') {
+        const x1 = toX(d.p1.time), y1 = toY(d.p1.price);
+        const x2 = toX(d.p2.time), y2 = toY(d.p2.price);
+        if ([x1, y1, x2, y2].some(v => v === null || !Number.isFinite(v))) return '';
+        let ex = x2, ey = y2;
+        if (d.type === 'ray' && Math.abs(x2 - x1) > 1) {
+          const slope = (y2 - y1) / (x2 - x1);
+          const dir = x2 >= x1 ? 1 : -1;
+          ex = dir > 0 ? w + 40 : -40;
+          ey = y1 + slope * (ex - x1);
+        }
+        parts.push(`<line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-width="${sw}" ${dashAttr} ${op} />`);
+        if (!isPreview) parts.push(`<line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" stroke="transparent" stroke-width="14" ${hitAttrs} />`);
+        if (isSelected || isPreview) {
+          parts.push(`<circle cx="${x1}" cy="${y1}" r="4.5" fill="#fff" stroke="${col}" stroke-width="2" />`);
+          parts.push(`<circle cx="${x2}" cy="${y2}" r="4.5" fill="#fff" stroke="${col}" stroke-width="2" />`);
+        }
+      } else if (d.type === 'infoline') {
+        const x1 = toX(d.p1.time), y1 = toY(d.p1.price);
+        const x2 = toX(d.p2.time), y2 = toY(d.p2.price);
+        if ([x1, y1, x2, y2].some(v => v === null || !Number.isFinite(v))) return '';
+        const diff = d.p2.price - d.p1.price;
+        const pct = d.p1.price > 0 ? (diff / d.p1.price) * 100 : 0;
+        const isUp = diff >= 0;
+        const lc = d.color || (isUp ? '#26a69a' : '#ef5350');
+        const i1 = tvState.orderedTimes.indexOf(d.p1.time);
+        const i2 = tvState.orderedTimes.indexOf(d.p2.time);
+        const bars = (i1 >= 0 && i2 >= 0) ? Math.abs(i2 - i1) : 0;
+        parts.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${lc}" stroke-width="${sw}" ${dashAttr} ${op} />`);
+        if (!isPreview) parts.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="14" ${hitAttrs} />`);
+        parts.push(`<circle cx="${x1}" cy="${y1}" r="3.5" fill="${lc}" style="pointer-events:none;" />`);
+        parts.push(`<circle cx="${x2}" cy="${y2}" r="3.5" fill="${lc}" style="pointer-events:none;" />`);
+        const mx = (x1 + x2) / 2, my = (y1 + y2) / 2 - 14;
+        const lbl = `${isUp ? '▲ +' : '▼ '}${diff.toFixed(2)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%) · ${bars}b`;
+        const bw = Math.max(150, lbl.length * 6.5 + 14);
+        parts.push(`<rect x="${mx - bw / 2}" y="${Math.max(4, my - 13)}" width="${bw}" height="20" rx="5" fill="${lc}" fill-opacity="0.92" ${hitAllAttrs} />`);
+        parts.push(`<text x="${mx}" y="${Math.max(17, my + 1)}" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="700" style="pointer-events:none;">${lbl}</text>`);
+      } else if (d.type === 'fib') {
+        const x1 = toX(d.p1.time), y1 = toY(d.p1.price);
+        const x2 = toX(d.p2.time), y2 = toY(d.p2.price);
+        if ([x1, y1, x2, y2].some(v => v === null || !Number.isFinite(v))) return '';
+        const left = Math.min(x1, x2), right = Math.max(x1, x2, Math.min(x1, x2) + 90);
+        const activeLevels = (Array.isArray(d.fibLevels) ? d.fibLevels : tvState.defaultFibLevels)
+          .filter(f => f && f.enabled !== false && Number.isFinite(Number(f.lvl)))
+          .sort((a, b) => Number(a.lvl) - Number(b.lvl));
+        const showBg = d.fibShowBg !== undefined ? Boolean(d.fibShowBg) : tvState.defaultFibShowBg;
+        const diff = d.p2.price - d.p1.price;
+        activeLevels.forEach((f, fi) => {
+          const lvl = Number(f.lvl);
+          const fc = f.c || '#2962FF';
+          const fp = d.p2.price - diff * lvl;
+          const fy = toY(fp);
+          if (fy === null || !Number.isFinite(fy)) return;
+          if (showBg && fi > 0) {
+            const prevP = d.p2.price - diff * Number(activeLevels[fi - 1].lvl);
+            const prevY = toY(prevP);
+            if (prevY !== null && Number.isFinite(prevY)) {
+              const bandY = Math.min(fy, prevY), bandH = Math.abs(fy - prevY);
+              parts.push(`<rect x="${left}" y="${bandY}" width="${right - left}" height="${bandH}" fill="${fc}" opacity="0.09" style="pointer-events:none;" />`);
+            }
+          }
+          parts.push(`<line x1="${left}" y1="${fy}" x2="${right}" y2="${fy}" stroke="${fc}" stroke-width="${Math.max(1, sw - 0.5)}" ${dashAttr} ${op} />`);
+          if (!isPreview) parts.push(`<line x1="${left}" y1="${fy}" x2="${right}" y2="${fy}" stroke="transparent" stroke-width="10" ${hitAttrs} />`);
+          parts.push(`<text x="${left + 4}" y="${fy - 3}" fill="${fc}" font-size="10" font-weight="700" style="pointer-events:none;">${lvl} (${fp.toFixed(2)})</text>`);
+        });
+      } else if (d.type === 'rect') {
+        const x1 = toX(d.p1.time), y1 = toY(d.p1.price);
+        const x2 = toX(d.p2.time), y2 = toY(d.p2.price);
+        if ([x1, y1, x2, y2].some(v => v === null || !Number.isFinite(v))) return '';
+        const rx = Math.min(x1, x2), ry = Math.min(y1, y2);
+        const rw = Math.max(6, Math.abs(x2 - x1)), rh = Math.max(6, Math.abs(y2 - y1));
+        parts.push(`<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" fill="${col}" fill-opacity="0.14" stroke="${col}" stroke-width="${sw}" ${dashAttr} ${hitAllAttrs} ${op} />`);
+      } else if (d.type === 'ruler') {
+        const x1 = toX(d.p1.time), y1 = toY(d.p1.price);
+        const x2 = toX(d.p2.time), y2 = toY(d.p2.price);
+        if ([x1, y1, x2, y2].some(v => v === null || !Number.isFinite(v))) return '';
+        const diff = d.p2.price - d.p1.price;
+        const pct = d.p1.price > 0 ? (diff / d.p1.price) * 100 : 0;
+        const isUp = diff >= 0;
+        const rc = isUp ? '#26a69a' : '#ef5350';
+        const rx = Math.min(x1, x2), ry = Math.min(y1, y2);
+        const rw = Math.max(4, Math.abs(x2 - x1)), rh = Math.max(4, Math.abs(y2 - y1));
+        const i1 = tvState.orderedTimes.indexOf(d.p1.time);
+        const i2 = tvState.orderedTimes.indexOf(d.p2.time);
+        const bars = (i1 >= 0 && i2 >= 0) ? Math.abs(i2 - i1) : 0;
+        const lbl = `${diff >= 0 ? '+' : ''}${diff.toFixed(2)} (${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%) · ${bars}b`;
+        parts.push(`<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" fill="${rc}" fill-opacity="0.15" stroke="${rc}" stroke-width="1.3" stroke-dasharray="4,3" ${hitAllAttrs} ${op} />`);
+        const lx = rx + rw / 2, ly = Math.max(18, ry - 6);
+        parts.push(`<rect x="${lx - 72}" y="${ly - 13}" width="144" height="17" rx="4" fill="${rc}" ${hitAllAttrs} />`);
+        parts.push(`<text x="${lx}" y="${ly - 1}" text-anchor="middle" fill="#fff" font-size="10" font-weight="700" style="pointer-events:none;">${lbl}</text>`);
+      } else if (d.type === 'text') {
+        const x = toX(d.time), y = toY(d.price);
+        if (x === null || y === null || !Number.isFinite(x) || !Number.isFinite(y)) return '';
+        const tw = Math.max(60, (d.text || '').length * 7 + 16);
+        parts.push(`<rect x="${x - tw / 2}" y="${y - 22}" width="${tw}" height="20" rx="5" fill="${col}" ${hitAllAttrs} />`);
+        parts.push(`<text x="${x}" y="${y - 8}" text-anchor="middle" fill="#fff" font-size="11" font-weight="700" style="pointer-events:none;">${escapeHtml(d.text || '')}</text>`);
+      }
+      if (isSelected && !isPreview) {
+        const addHandle = (hx, hy, handleKey) => {
+          if (hx === null || hy === null || !Number.isFinite(hx) || !Number.isFinite(hy)) return;
+          parts.push(`<circle cx="${hx}" cy="${hy}" r="13" fill="transparent" data-drag-idx="${idx}" data-handle="${handleKey}" style="pointer-events:all;cursor:grab;touch-action:none;" />`);
+          parts.push(`<circle cx="${hx}" cy="${hy}" r="5.5" fill="#fff" stroke="${col}" stroke-width="2.2" style="pointer-events:none;" />`);
+        };
+        if (d.type === 'hline') {
+          addHandle(w / 2, toY(d.price), 'body');
+        } else if (d.type === 'vline') {
+          addHandle(toX(d.time), h / 2, 'body');
+        } else if (d.type === 'text') {
+          addHandle(toX(d.time), toY(d.price), 'body');
+        } else if (d.p1 && d.p2) {
+          addHandle(toX(d.p1.time), toY(d.p1.price), 'p1');
+          addHandle(toX(d.p2.time), toY(d.p2.price), 'p2');
+        }
+      }
+      return parts.join('');
+    }
+
+    function renderTvDrawings() {
+      const svg = document.getElementById('tvDrawSvg');
+      if (!svg || !tvState.chart || !tvState.mainSeries) {
+        if (svg) svg.innerHTML = '';
+        return;
+      }
+      const w = svg.clientWidth || 0;
+      const h = svg.clientHeight || 0;
+      const list = tvState.drawingsBySymbol[tvState.symbol] || [];
+      const toX = (t) => tvState.chart.timeScale().timeToCoordinate(t);
+      const toY = (p) => tvState.mainSeries.priceToCoordinate(p);
+      const els = [];
+
+      list.forEach((d, idx) => {
+        els.push(buildDrawingSvg(d, idx, w, h, toX, toY, idx === tvState.selectedDrawIdx, false));
+      });
+
+      if (tvState.pendingPoint) {
+        if (tvState.previewPoint && ['trendline', 'ray', 'infoline', 'fib', 'rect', 'ruler'].includes(tvState.activeTool)) {
+          els.push(buildDrawingSvg(
+            { type: tvState.activeTool, p1: tvState.pendingPoint, p2: tvState.previewPoint, ...tvState.defaultStyle },
+            -1, w, h, toX, toY, false, true
+          ));
+        }
+        const px = toX(tvState.pendingPoint.time), py = toY(tvState.pendingPoint.price);
+        if (px !== null && py !== null && Number.isFinite(px) && Number.isFinite(py)) {
+          els.push(`<circle cx="${px}" cy="${py}" r="5" fill="#4f46e5" stroke="#fff" stroke-width="1.5" style="pointer-events:none;" />`);
+        }
+      }
+      svg.innerHTML = els.join('');
+
+      // Start dragging endpoint handle immediately
+      svg.querySelectorAll('[data-handle]').forEach(el => {
+        el.addEventListener('pointerdown', (ev) => {
+          if (tvState.activeTool !== 'cursor') return;
+          ev.stopPropagation();
+          ev.preventDefault();
+          const idx = parseInt(el.getAttribute('data-drag-idx'), 10);
+          const mode = el.getAttribute('data-handle');
+          const list = tvState.drawingsBySymbol[tvState.symbol] || [];
+          const d = list[idx];
+          const startPt = tvCoordToPoint(ev.clientX, ev.clientY);
+          if (!d || !startPt) return;
+          tvState.selectedDrawIdx = idx;
+          tvState.dragState = { idx, mode, startPt, orig: JSON.parse(JSON.stringify(d)) };
+          if (tvState.chart) tvState.chart.applyOptions({ handleScroll: false, handleScale: false });
+          syncTvStyleBar();
+        });
+      });
+
+      // Click to select OR drag entire drawing body
+      svg.querySelectorAll('[data-draw-idx]').forEach(el => {
+        el.addEventListener('pointerdown', (ev) => {
+          if (tvState.activeTool !== 'cursor') return;
+          ev.stopPropagation();
+          const idx = parseInt(el.getAttribute('data-draw-idx'), 10);
+          const list = tvState.drawingsBySymbol[tvState.symbol] || [];
+          const d = list[idx];
+          const startPt = tvCoordToPoint(ev.clientX, ev.clientY);
+          tvState.selectedDrawIdx = idx;
+          syncTvStyleBar();
+          renderTvDrawings();
+          if (d && startPt) {
+            tvState.dragState = { idx, mode: 'body', startPt, orig: JSON.parse(JSON.stringify(d)) };
+            if (tvState.chart) tvState.chart.applyOptions({ handleScroll: false, handleScale: false });
+          }
+        });
+      });
+    }
+
+    function syncTvStyleBar() {
+      const bar = document.getElementById('tvDrawStyleBar');
+      if (!bar) return;
+      const list = tvState.drawingsBySymbol[tvState.symbol] || [];
+      const d = list[tvState.selectedDrawIdx];
+      if (!d) {
+        bar.classList.add('hidden');
+        return;
+      }
+      bar.classList.remove('hidden');
+      const wSel = document.getElementById('tvStyleWidth');
+      const dSel = document.getElementById('tvStyleDash');
+      if (wSel) wSel.value = String(d.width || 2);
+      if (dSel) dSel.value = d.dash || (d.type === 'hline' ? 'dashed' : 'solid');
+      const fibBtn = document.getElementById('tvOpenFibSettingsBtn');
+      if (fibBtn) fibBtn.classList.toggle('hidden', d.type !== 'fib');
+      const priceBox = document.getElementById('tvStylePrices');
+      const p1El = document.getElementById('tvStyleP1');
+      const p2El = document.getElementById('tvStyleP2');
+      if (priceBox && p1El && p2El) {
+        if (d.type === 'hline' || d.type === 'text') {
+          priceBox.classList.remove('hidden');
+          p1El.value = Number(d.price).toFixed(2);
+          p2El.classList.add('hidden');
+        } else if (d.p1 && d.p2) {
+          priceBox.classList.remove('hidden');
+          p1El.value = Number(d.p1.price).toFixed(2);
+          p2El.classList.remove('hidden');
+          p2El.value = Number(d.p2.price).toFixed(2);
+        } else {
+          priceBox.classList.add('hidden');
+        }
+      }
+      bar.querySelectorAll('[data-tv-color]').forEach(sw => {
+        const active = (sw.getAttribute('data-tv-color') || '').toLowerCase() === (d.color || '').toLowerCase();
+        sw.classList.toggle('ring-2', active);
+        sw.classList.toggle('ring-indigo-500', active);
+        sw.classList.toggle('scale-110', active);
+      });
+    }
+
+    function updateTvDrawToolUi() {
+      const tool = tvState.activeTool;
+      const svg = document.getElementById('tvDrawSvg');
+      const hint = document.getElementById('tvDrawHint');
+      document.querySelectorAll('.tv-tool-btn').forEach(b => {
+        const act = b.getAttribute('data-tv-tool') === tool;
+        b.className = act
+          ? 'tv-tool-btn w-8 h-8 rounded-lg flex items-center justify-center bg-indigo-600 text-white transition'
+          : 'tv-tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#2a2e39] transition';
+      });
+      if (svg) {
+        const drawing = tool !== 'cursor';
+        svg.style.pointerEvents = drawing ? 'auto' : 'none';
+        svg.style.cursor = drawing ? 'crosshair' : 'default';
+      }
+      if (hint) {
+        const msgs = {
+          hline: 'اضغط على أي مكان لرسم خط دعم/مقاومة أفقي',
+          vline: 'اضغط على أي جلسة لرسم خط عمودي',
+          trendline: tvState.pendingPoint ? 'حرّك الفأرة واضغط النقطة الثانية لإنهاء خط الاتجاه' : 'اضغط النقطة الأولى لخط الاتجاه',
+          ray: tvState.pendingPoint ? 'حرّك الفأرة واضغط النقطة الثانية لإكمال الشعاع الممتد' : 'اضغط النقطة الأولى للشعاع',
+          infoline: tvState.pendingPoint ? 'اضغط النقطة الثانية لعرض فرق السعر والنسبة وعدد الشموع' : 'اضغط النقطة الأولى لخط المعلومات (Info Line)',
+          fib: tvState.pendingPoint ? 'اضغط القمة/القاع المقابل لرسم مستويات فيبوناتشي' : 'اضغط نقطة البداية لفيبوناتشي (القاع أو القمة)',
+          rect: tvState.pendingPoint ? 'اضغط الزاوية المقابلة لإكمال المنطقة' : 'اضغط النقطة الأولى لمنطقة العرض/الطلب',
+          ruler: tvState.pendingPoint ? 'اضغط النقطة الثانية لحساب الفرق والنسبة' : 'اضغط نقطة البداية للقياس',
+          text: 'اضغط على الشارت في مكان الملاحظة النصية',
+        };
+        if (msgs[tool]) {
+          hint.textContent = msgs[tool];
+          hint.classList.remove('hidden');
+        } else {
+          hint.classList.add('hidden');
+        }
+      }
+    }
+
+    // ==================== MINI PINE SCRIPT ENGINE ====================
+    const PINE_TEMPLATES = {
+      emaCross: `//@version=5
+indicator("تقاطع EMA 9/21", overlay=true)
+fast = ta.ema(close, 9)
+slow = ta.ema(close, 21)
+plot(fast, title="EMA 9", color=color.green, linewidth=2)
+plot(slow, title="EMA 21", color=color.red, linewidth=2)`,
+      hlcVwap: `//@version=5
+indicator("متوسط HLC3 وقناة", overlay=true)
+mid = ta.sma(hlc3, 10)
+hi = ta.highest(high, 10)
+lo = ta.lowest(low, 10)
+plot(mid, title="HLC3 SMA10", color=color.blue, linewidth=2)
+plot(hi, title="High 10", color=color.teal, linewidth=1)
+plot(lo, title="Low 10", color=color.orange, linewidth=1)`,
+      customRsi: `//@version=5
+indicator("RSI 14 مخصص", overlay=false)
+r = ta.rsi(close, 14)
+plot(r, title="RSI 14", color=color.purple, linewidth=2)
+hline(70, title="تشبع شراء", color=color.red)
+hline(30, title="تشبع بيع", color=color.green)`,
+    };
+
+    const PINE_COLOR_MAP = {
+      'color.red': '#ef5350',
+      'color.green': '#26a69a',
+      'color.blue': '#2962FF',
+      'color.orange': '#f59e0b',
+      'color.yellow': '#eab308',
+      'color.purple': '#a855f7',
+      'color.teal': '#14b8a6',
+      'color.aqua': '#06b6d4',
+      'color.white': '#e2e8f0',
+      'color.gray': '#94a3b8',
+    };
+
+    function runPineScript(code, bars) {
+      const n = bars.length;
+      if (n === 0) return { overlay: true, plots: [], hlines: [], error: 'لا توجد بيانات شموع لتشغيل المؤشر.' };
+      const env = {
+        open: bars.map(b => b.open),
+        high: bars.map(b => b.high),
+        low: bars.map(b => b.low),
+        close: bars.map(b => b.close),
+        volume: bars.map(b => b.volume),
+        hl2: bars.map(b => (b.high + b.low) / 2),
+        hlc3: bars.map(b => (b.high + b.low + b.close) / 3),
+        ohlc4: bars.map(b => (b.open + b.high + b.low + b.close) / 4),
+      };
+      const numToSeries = (x) => Array(n).fill(Number(x));
+      const parseArg = (a) => {
+        const s = a.trim();
+        if (env[s]) return env[s];
+        if (!isNaN(Number(s))) return Number(s);
+        throw new Error(`معامل غير مفهوم: ${s}`);
+      };
+      const calcWma = (arr, len) => arr.map((_, i) => {
+        if (i < len - 1) return NaN;
+        let num = 0, den = 0;
+        for (let k = 0; k < len; k++) { const w = k + 1; num += arr[i - len + 1 + k] * w; den += w; }
+        return num / den;
+      });
+      const calcRolling = (arr, len, fn) => arr.map((_, i) => {
+        if (i < len - 1) return NaN;
+        return fn(arr.slice(i - len + 1, i + 1));
+      });
+      const evalExpr = (expr) => {
+        const e = expr.trim();
+        if (env[e]) return env[e];
+        if (!isNaN(Number(e))) return numToSeries(Number(e));
+        const fnMatch = e.match(/^(ta\.[a-z]+|math\.[a-z]+)\((.+)\)$/);
+        if (fnMatch) {
+          const fn = fnMatch[1];
+          const args = fnMatch[2].split(',').map(parseArg);
+          const s0 = Array.isArray(args[0]) ? args[0] : numToSeries(args[0]);
+          const p = Math.max(1, Math.round(Number(args[1] || 14)));
+          if (fn === 'ta.sma') return calcRolling(s0, p, a => a.reduce((x, y) => x + y, 0) / a.length);
+          if (fn === 'ta.wma') return calcWma(s0, p);
+          if (fn === 'ta.highest') return calcRolling(s0, p, a => Math.max(...a));
+          if (fn === 'ta.lowest') return calcRolling(s0, p, a => Math.min(...a));
+          if (fn === 'ta.stdev') return calcRolling(s0, p, a => { const m = a.reduce((x, y) => x + y, 0) / a.length; return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / a.length); });
+          if (fn === 'ta.ema') {
+            const pts = s0.map((v, idx) => ({ time: bars[idx].time, value: v }));
+            const res = calcEmaSeries(pts, p);
+            const map = new Map(res.map(x => [x.time, x.value]));
+            return bars.map(b => map.has(b.time) ? map.get(b.time) : NaN);
+          }
+          if (fn === 'ta.rsi') {
+            const pts = s0.map((v, idx) => ({ time: bars[idx].time, value: v }));
+            const res = calcRsiSeries(pts, p);
+            const map = new Map(res.map(x => [x.time, x.value]));
+            return bars.map(b => map.has(b.time) ? map.get(b.time) : NaN);
+          }
+          if (fn === 'ta.vwap') {
+            return bars.map((b, i) => b.volume > 0 ? (b.value / b.volume) : s0[i]);
+          }
+          if (fn === 'math.abs') return s0.map(Math.abs);
+          throw new Error(`الدالة غير مدعومة: ${fn}`);
+        }
+        // Simple binary + - * /
+        const binMatch = e.match(/^([a-zA-Z0-9_.]+)\s*([+\-*/])\s*([a-zA-Z0-9_.]+)$/);
+        if (binMatch) {
+          const left = evalExpr(binMatch[1]), right = evalExpr(binMatch[3]), op = binMatch[2];
+          return left.map((lv, i) => op === '+' ? lv + right[i] : op === '-' ? lv - right[i] : op === '*' ? lv * right[i] : (right[i] !== 0 ? lv / right[i] : NaN));
+        }
+        throw new Error(`تعذّر فهم السطر: ${e}`);
+      };
+
+      let overlay = true;
+      const plots = [];
+      const hlines = [];
+      try {
+        const lines = code.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('//'));
+        for (const line of lines) {
+          if (line.startsWith('indicator(')) {
+            if (/overlay\s*=\s*false/i.test(line)) overlay = false;
+            continue;
+          }
+          if (line.startsWith('plot(')) {
+            const inner = line.slice(5, line.lastIndexOf(')'));
+            const firstArg = inner.split(',')[0].trim();
+            const series = evalExpr(firstArg);
+            const titleM = inner.match(/title\s*=\s*["']([^"']+)["']/);
+            const colorM = inner.match(/color\s*=\s*(#[0-9a-fA-F]{3,6}|color\.[a-z]+)/);
+            const widthM = inner.match(/linewidth\s*=\s*([1-4])/);
+            const rawC = colorM ? colorM[1] : 'color.blue';
+            const color = PINE_COLOR_MAP[rawC] || rawC;
+            plots.push({
+              title: titleM ? titleM[1] : firstArg,
+              color,
+              width: widthM ? Number(widthM[1]) : 2,
+              data: bars.map((b, i) => Number.isFinite(series[i]) ? { time: b.time, value: Number(series[i].toFixed(4)) } : null).filter(Boolean),
+            });
+            continue;
+          }
+          if (line.startsWith('hline(')) {
+            const inner = line.slice(6, line.lastIndexOf(')'));
+            const val = Number(inner.split(',')[0].trim());
+            const colorM = inner.match(/color\s*=\s*(#[0-9a-fA-F]{3,6}|color\.[a-z]+)/);
+            const rawC = colorM ? colorM[1] : 'color.gray';
+            if (Number.isFinite(val)) hlines.push({ price: val, color: PINE_COLOR_MAP[rawC] || rawC });
+            continue;
+          }
+          const assign = line.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*(.+)$/);
+          if (assign) {
+            env[assign[1]] = evalExpr(assign[2]);
+            continue;
+          }
+        }
+        return { overlay, plots, hlines, error: null };
+      } catch (err) {
+        return { overlay, plots: [], hlines: [], error: err.message };
+      }
+    }
+
+    function renderPineSavedList() {
+      const box = document.getElementById('tvPineSavedList');
+      if (!box) return;
+      if (!tvState.pineScripts || tvState.pineScripts.length === 0) {
+        box.innerHTML = `<div class="text-slate-400 text-[11px]">لا توجد مؤشرات مخصّصة محفوظة بعد.</div>`;
+        return;
+      }
+      box.innerHTML = tvState.pineScripts.map((p, idx) => `
+        <div class="flex items-center justify-between gap-2 p-2 rounded-lg border border-slate-200 dark:border-[#2a2e39] bg-slate-50 dark:bg-[#131722]">
+          <label class="flex items-center gap-2 font-bold cursor-pointer min-w-0">
+            <input type="checkbox" class="accent-emerald-600" data-pine-toggle="${idx}" ${p.enabled ? 'checked' : ''} />
+            <span class="truncate">${escapeHtml(p.name)}</span>
+          </label>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" data-pine-edit="${idx}" class="px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-300 font-bold text-[10px]">تعديل</button>
+            <button type="button" data-pine-del="${idx}" class="px-2 py-0.5 rounded bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-300 font-bold text-[10px]">حذف</button>
+          </div>
+        </div>
+      `).join('');
+      box.querySelectorAll('[data-pine-toggle]').forEach(el => el.addEventListener('change', () => {
+        const i = Number(el.getAttribute('data-pine-toggle'));
+        tvState.pineScripts[i].enabled = el.checked;
+        saveTvJson(TV_PINE_KEY, tvState.pineScripts);
+        renderTradingViewTab();
+      }));
+      box.querySelectorAll('[data-pine-edit]').forEach(el => el.addEventListener('click', () => {
+        const i = Number(el.getAttribute('data-pine-edit'));
+        const p = tvState.pineScripts[i];
+        document.getElementById('tvPineNameInput').value = p.name;
+        document.getElementById('tvPineCodeInput').value = p.code;
+        document.getElementById('tvPineCodeInput').setAttribute('data-edit-idx', String(i));
+      }));
+      box.querySelectorAll('[data-pine-del]').forEach(el => el.addEventListener('click', () => {
+        const i = Number(el.getAttribute('data-pine-del'));
+        tvState.pineScripts.splice(i, 1);
+        saveTvJson(TV_PINE_KEY, tvState.pineScripts);
+        renderPineSavedList();
+        renderTradingViewTab();
+      }));
+    }
+
+    function updateTvIndCountBadge() {
+      const badge = document.getElementById('tvIndCountBadge');
+      if (!badge) return;
+      let count = 0;
+      if (tvState.showVwap) count++;
+      if (tvState.showVolume) count++;
+      for (const k of Object.keys(tvState.indicators)) if (tvState.indicators[k]) count++;
+      badge.textContent = String(count);
+    }
+
+    function toTvDateStr(raw) {
+      const ms = parseLooseDateMs(raw);
+      if (!Number.isFinite(ms) || ms <= 0) return null;
+      const d = new Date(ms);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function updateTvLegend(pt) {
+      const symEl = document.getElementById('tvLegSymbol');
+      const dateEl = document.getElementById('tvLegDate');
+      const ohlcEl = document.getElementById('tvLegOhlc');
+      const extraEl = document.getElementById('tvLegExtra');
+      if (!symEl || !ohlcEl || !extraEl) return;
+      symEl.textContent = tvState.symbol || '—';
+      if (!pt) {
+        dateEl.textContent = '';
+        ohlcEl.innerHTML = '';
+        extraEl.innerHTML = '';
+        return;
+      }
+      dateEl.textContent = pt.time;
+      const isUp = Number.isFinite(pt.open) && Number.isFinite(pt.close) ? pt.close >= pt.open : true;
+      const cCls = isUp ? 'text-[#26a69a]' : 'text-[#ef5350]';
+      const pct = (Number.isFinite(pt.open) && pt.open > 0 && Number.isFinite(pt.close))
+        ? ((pt.close - pt.open) / pt.open) * 100
+        : NaN;
+      const parts = [];
+      if (Number.isFinite(pt.open)) parts.push(`<span class="text-slate-400">O <span class="${cCls}">${pt.open.toFixed(2)}</span></span>`);
+      if (Number.isFinite(pt.high)) parts.push(`<span class="text-slate-400">H <span class="${cCls}">${pt.high.toFixed(2)}</span></span>`);
+      if (Number.isFinite(pt.low)) parts.push(`<span class="text-slate-400">L <span class="${cCls}">${pt.low.toFixed(2)}</span></span>`);
+      if (Number.isFinite(pt.close)) parts.push(`<span class="text-slate-400">C <span class="${cCls}">${pt.close.toFixed(2)}</span></span>`);
+      if (Number.isFinite(pct)) parts.push(`<span class="${cCls}">${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%</span>`);
+      ohlcEl.innerHTML = parts.join('');
+      const extras = [];
+      if (Number.isFinite(pt.volume) && pt.volume > 0) extras.push(`<span class="text-slate-500 dark:text-slate-400">الكمية: <span class="text-slate-800 dark:text-slate-100">${formatCompact(pt.volume)}</span></span>`);
+      if (Number.isFinite(pt.vwap) && pt.vwap > 0) extras.push(`<span class="text-amber-600 dark:text-amber-400">VWAP: ${pt.vwap.toFixed(2)}</span>`);
+      extraEl.innerHTML = extras.join('');
+    }
+
+    function syncTvSymbolSelect() {
+      const sel = document.getElementById('tvSymbolSelect');
+      if (!sel) return;
+      const histSyms = Object.keys(tvState.chartHistoryBySymbol || {}).filter(k => (tvState.chartHistoryBySymbol[k] || []).length > 0);
+      const syms = [...new Set([...state.records.map(r => normalizeSymKey(r.symbol)), ...histSyms].filter(Boolean))]
+        .sort((a, b) => {
+          const fa = isInWatchlist(a) ? 0 : 1;
+          const fb = isInWatchlist(b) ? 0 : 1;
+          if (fa !== fb) return fa - fb;
+          return a.localeCompare(b);
+        });
+      if (syms.length === 0) {
+        sel.innerHTML = `<option value="">لا توجد أسهم مسجلة</option>`;
+        tvState.symbol = '';
+        return;
+      }
+      if (!tvState.symbol || !syms.includes(tvState.symbol)) {
+        tvState.symbol = syms[0];
+      }
+      sel.innerHTML = syms.map(s => `<option value="${escapeHtml(s)}">${isInWatchlist(s) ? '★ ' : ''}${escapeHtml(s)}</option>`).join('');
+      sel.value = tvState.symbol;
+
+      const favBtn = document.getElementById('tvFavToggleBtn');
+      if (favBtn) {
+        const fav = isInWatchlist(tvState.symbol);
+        favBtn.textContent = fav ? '★' : '☆';
+        favBtn.classList.toggle('text-amber-400', fav);
+        favBtn.classList.toggle('text-slate-300', !fav);
+        favBtn.classList.toggle('dark:text-slate-600', !fav);
+      }
+    }
+
+    function renderTradingViewTab() {
+      const container = document.getElementById('tvChartContainer');
+      const emptyEl = document.getElementById('tvChartEmpty');
+      const emptyTitle = document.getElementById('tvChartEmptyTitle');
+      const emptySub = document.getElementById('tvChartEmptySub');
+      const notice = document.getElementById('tvMissingOhlcNotice');
+      const noticeTxt = document.getElementById('tvMissingOhlcText');
+      const barsCountEl = document.getElementById('tvBarsCount');
+      if (!container) return;
+
+      syncTvSymbolSelect();
+
+      // Update type button styling
+      document.querySelectorAll('.tv-type-btn').forEach(b => {
+        const active = b.getAttribute('data-tv-type') === tvState.chartType;
+        b.className = active
+          ? 'tv-type-btn h-8 px-2.5 rounded-md text-xs font-bold whitespace-nowrap bg-indigo-600 text-white transition'
+          : 'tv-type-btn h-8 px-2.5 rounded-md text-xs font-bold whitespace-nowrap text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-[#2a2e39] transition';
+      });
+      const vwapBtn = document.getElementById('tvToggleVwapBtn');
+      if (vwapBtn) {
+        vwapBtn.className = tvState.showVwap
+          ? 'h-9 px-2.5 rounded-lg text-xs font-bold whitespace-nowrap border border-amber-300 bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-700 transition'
+          : 'h-9 px-2.5 rounded-lg text-xs font-bold whitespace-nowrap border border-slate-200 dark:border-[#2a2e39] bg-slate-50 dark:bg-[#1e222d] text-slate-500 dark:text-slate-400 transition';
+      }
+      const volBtn = document.getElementById('tvToggleVolBtn');
+      if (volBtn) {
+        volBtn.className = tvState.showVolume
+          ? 'h-9 px-2.5 rounded-lg text-xs font-bold whitespace-nowrap border border-teal-300 bg-teal-50 text-teal-800 dark:bg-teal-900/30 dark:text-teal-300 dark:border-teal-700 transition'
+          : 'h-9 px-2.5 rounded-lg text-xs font-bold whitespace-nowrap border border-slate-200 dark:border-[#2a2e39] bg-slate-50 dark:bg-[#1e222d] text-slate-500 dark:text-slate-400 transition';
+      }
+
+      if (!window.LightweightCharts) {
+        if (emptyEl) {
+          emptyEl.classList.remove('hidden');
+          emptyTitle.textContent = 'تعذّر تحميل مكتبة TradingView Charts';
+          emptySub.textContent = 'تأكد من اتصالك بالإنترنت ثم أعد تحميل الصفحة.';
+        }
+        return;
+      }
+
+      if (!tvState.symbol) {
+        if (emptyEl) {
+          emptyEl.classList.remove('hidden');
+          emptyTitle.textContent = 'لا توجد أسهم مسجلة بعد';
+          emptySub.textContent = 'أضف جلساتك من تبويب «استخراج واستيراد البيانات» لعرض الشارتات هنا.';
+        }
+        updateTvLegend(null);
+        if (notice) notice.classList.add('hidden');
+        if (barsCountEl) barsCountEl.textContent = '';
+        return;
+      }
+
+      // Gather isolated chart-only history and/or main sessions based on selected source
+      const srcSel = document.getElementById('tvDataSourceSelect');
+      if (srcSel && srcSel.value !== tvState.dataSource) srcSel.value = tvState.dataSource;
+
+      const histOnly = (tvState.chartHistoryBySymbol && tvState.chartHistoryBySymbol[tvState.symbol]) || [];
+      const hBadge = document.getElementById('tvHistCountBadge');
+      if (hBadge) {
+        if (histOnly.length > 0) {
+          hBadge.textContent = String(histOnly.length);
+          hBadge.classList.remove('hidden');
+        } else {
+          hBadge.classList.add('hidden');
+        }
+      }
+
+      const rawMap = new Map();
+      if (tvState.dataSource === 'merged' || tvState.dataSource === 'chart_only') {
+        for (const hr of histOnly) {
+          const t = toTvDateStr(hr.time || hr.date);
+          if (t) rawMap.set(t, { date: t, open: hr.open, high: hr.high, low: hr.low, close: hr.close, volume: hr.volume || 0, value: 0, _source: 'chart' });
+        }
+      }
+      if (tvState.dataSource === 'merged' || tvState.dataSource === 'sessions_only') {
+        const mainRecs = state.records.filter(r => normalizeSymKey(r.symbol) === tvState.symbol);
+        for (const r of mainRecs) {
+          const t = toTvDateStr(r.date);
+          if (t) rawMap.set(t, { ...r, _source: 'sessions' });
+        }
+      }
+      const uniqueByDate = new Map([...rawMap.entries()].sort((a, b) => a[0].localeCompare(b[0])));
+
+      const candleData = [];
+      const lineData = [];
+      const volData = [];
+      const vwapData = [];
+      tvState.pointsByTime = {};
+      let missingOhlcCount = 0;
+
+      for (const [time, r] of uniqueByDate.entries()) {
+        const vwap = r.volume > 0 ? r.value / r.volume : NaN;
+        const hasFullOhlc = Number.isFinite(r.open) && r.open > 0
+          && Number.isFinite(r.high) && r.high > 0
+          && Number.isFinite(r.low) && r.low > 0
+          && Number.isFinite(r.close) && r.close > 0;
+        if (!hasFullOhlc) missingOhlcCount++;
+
+        const safeHigh = hasFullOhlc ? Math.max(r.open, r.high, r.low, r.close) : NaN;
+        const safeLow = hasFullOhlc ? Math.min(r.open, r.high, r.low, r.close) : NaN;
+        const closeVal = (Number.isFinite(r.close) && r.close > 0) ? r.close : (Number.isFinite(vwap) && vwap > 0 ? vwap : NaN);
+
+        if (hasFullOhlc) {
+          candleData.push({ time, open: r.open, high: safeHigh, low: safeLow, close: r.close });
+        }
+        if (Number.isFinite(closeVal)) {
+          lineData.push({ time, value: closeVal });
+        }
+        if (Number.isFinite(r.volume) && r.volume > 0) {
+          const isUp = hasFullOhlc ? r.close >= r.open : true;
+          volData.push({ time, value: r.volume, color: isUp ? 'rgba(38, 166, 154, 0.45)' : 'rgba(239, 83, 80, 0.45)' });
+        }
+        if (Number.isFinite(vwap) && vwap > 0) {
+          vwapData.push({ time, value: Number(vwap.toFixed(4)) });
+        }
+        tvState.pointsByTime[time] = {
+          time,
+          open: hasFullOhlc ? r.open : NaN,
+          high: safeHigh,
+          low: safeLow,
+          close: closeVal,
+          volume: r.volume,
+          vwap,
+        };
+      }
+
+      if (notice && noticeTxt) {
+        if (missingOhlcCount > 0) {
+          notice.classList.remove('hidden');
+          noticeTxt.textContent = `تنبيه: توجد ${missingOhlcCount} جلسة من أصل ${uniqueByDate.size} ينقصها الفتح/الأعلى/الأدنى/الإغلاق (OHLC).`;
+        } else {
+          notice.classList.add('hidden');
+        }
+      }
+
+      const useCandleMode = tvState.chartType === 'candles' || tvState.chartType === 'bars';
+      const primaryCount = useCandleMode ? candleData.length : lineData.length;
+
+      if (tvState.chart) {
+        tvState.chart.remove();
+        tvState.chart = null;
+      }
+      if (tvState.rsiChart) {
+        tvState.rsiChart.remove();
+        tvState.rsiChart = null;
+      }
+      if (tvState.resizeObserver) {
+        tvState.resizeObserver.disconnect();
+        tvState.resizeObserver = null;
+      }
+      updateTvIndCountBadge();
+
+      if (primaryCount === 0) {
+        if (emptyEl) {
+          emptyEl.classList.remove('hidden');
+          emptyTitle.textContent = useCandleMode ? 'لا توجد شموع OHLC مكتملة لهذا السهم بعد' : 'لا توجد أسعار كافية لعرض الشارت';
+          emptySub.textContent = useCandleMode
+            ? 'أضف بيانات الفتح والأعلى والأدنى والإغلاق (OHLC) عبر «تحديث OHLC جماعي» أو بدّل إلى نوع «خط» لعرض متوسط VWAP/الإغلاق.'
+            : 'أضف بيانات السهم من تبويب الاستيراد أولاً.';
+        }
+        updateTvLegend(null);
+        if (barsCountEl) barsCountEl.textContent = '';
+        return;
+      }
+      if (emptyEl) emptyEl.classList.add('hidden');
+
+      const isDark = document.documentElement.classList.contains('dark');
+      const bg = isDark ? '#131722' : '#ffffff';
+      const txtColor = isDark ? '#d1d4dc' : '#334155';
+      const gridColor = isDark ? 'rgba(42, 46, 57, 0.7)' : 'rgba(226, 232, 240, 0.8)';
+      const borderColor = isDark ? '#2a2e39' : '#cbd5e1';
+
+      const w = Math.max(container.clientWidth || 320, 200);
+      const h = Math.max(container.clientHeight || 380, 260);
+
+      const chart = window.LightweightCharts.createChart(container, {
+        width: w,
+        height: h,
+        layout: {
+          background: { type: 'solid', color: bg },
+          textColor: txtColor,
+          fontFamily: "'Cairo', system-ui, sans-serif",
+          fontSize: 11,
+        },
+        grid: {
+          vertLines: { color: gridColor },
+          horzLines: { color: gridColor },
+        },
+        crosshair: {
+          mode: window.LightweightCharts.CrosshairMode.Normal,
+          vertLine: { color: isDark ? '#758696' : '#64748b', width: 1, style: 2, labelBackgroundColor: '#4f46e5' },
+          horzLine: { color: isDark ? '#758696' : '#64748b', width: 1, style: 2, labelBackgroundColor: '#4f46e5' },
+        },
+        rightPriceScale: {
+          borderColor,
+          scaleMargins: { top: 0.08, bottom: tvState.showVolume ? 0.25 : 0.08 },
+        },
+        timeScale: {
+          borderColor,
+          timeVisible: false,
+          rightOffset: 3,
+          barSpacing: 16,
+          minBarSpacing: 3,
+        },
+        handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
+        handleScale: { axisPressedMouseMove: true, mouseWheel: true, pinch: true },
+      });
+
+      let mainSeries;
+      if (tvState.chartType === 'candles') {
+        mainSeries = chart.addCandlestickSeries({
+          upColor: '#26a69a',
+          downColor: '#ef5350',
+          borderVisible: false,
+          wickUpColor: '#26a69a',
+          wickDownColor: '#ef5350',
+        });
+        mainSeries.setData(candleData);
+      } else if (tvState.chartType === 'bars') {
+        mainSeries = chart.addBarSeries({
+          upColor: '#26a69a',
+          downColor: '#ef5350',
+          thinBars: false,
+        });
+        mainSeries.setData(candleData);
+      } else if (tvState.chartType === 'area') {
+        mainSeries = chart.addAreaSeries({
+          lineColor: '#4f46e5',
+          topColor: 'rgba(79, 70, 229, 0.35)',
+          bottomColor: 'rgba(79, 70, 229, 0.02)',
+          lineWidth: 2,
+        });
+        mainSeries.setData(lineData);
+      } else {
+        mainSeries = chart.addLineSeries({
+          color: '#2962FF',
+          lineWidth: 2,
+        });
+        mainSeries.setData(lineData);
+      }
+
+      if (tvState.showVolume && volData.length > 0) {
+        const volSeries = chart.addHistogramSeries({
+          priceFormat: { type: 'volume' },
+          priceScaleId: '',
+        });
+        volSeries.priceScale().applyOptions({
+          scaleMargins: { top: 0.78, bottom: 0 },
+        });
+        volSeries.setData(volData);
+        tvState.volSeries = volSeries;
+      }
+
+      if (tvState.showVwap && vwapData.length > 0) {
+        const vwapSeries = chart.addLineSeries({
+          color: '#f59e0b',
+          lineWidth: 2,
+          lineStyle: 0,
+          priceLineVisible: false,
+          lastValueVisible: true,
+          title: 'VWAP',
+        });
+        vwapSeries.setData(vwapData);
+        tvState.vwapSeries = vwapSeries;
+      }
+
+      // Add selected technical indicator overlays
+      const indSrcPts = lineData;
+      const indLineOpts = (color, title, style = 0, width = 1.5) => ({
+        color, title, lineWidth: width, lineStyle: style, priceLineVisible: false, lastValueVisible: false,
+      });
+      if (tvState.indicators.sma5) chart.addLineSeries(indLineOpts('#0ea5e9', 'SMA5')).setData(calcSmaSeries(indSrcPts, 5));
+      if (tvState.indicators.sma10) chart.addLineSeries(indLineOpts('#2563eb', 'SMA10')).setData(calcSmaSeries(indSrcPts, 10));
+      if (tvState.indicators.sma20) chart.addLineSeries(indLineOpts('#6366f1', 'SMA20')).setData(calcSmaSeries(indSrcPts, 20));
+      if (tvState.indicators.ema9) chart.addLineSeries(indLineOpts('#10b981', 'EMA9')).setData(calcEmaSeries(indSrcPts, 9));
+      if (tvState.indicators.ema21) chart.addLineSeries(indLineOpts('#f43f5e', 'EMA21')).setData(calcEmaSeries(indSrcPts, 21));
+      if (tvState.indicators.bb) {
+        const bb = calcBbSeries(indSrcPts, 20, 2);
+        chart.addLineSeries(indLineOpts('#06b6d4', 'BB+', 2, 1)).setData(bb.upper);
+        chart.addLineSeries(indLineOpts('#0891b2', 'BB', 0, 1)).setData(bb.mid);
+        chart.addLineSeries(indLineOpts('#06b6d4', 'BB-', 2, 1)).setData(bb.lower);
+      }
+
+      // Run & plot enabled Pine Script custom indicators
+      const pineBars = (useCandleMode ? candleData : lineData.map(x => ({ time: x.time, open: x.value, high: x.value, low: x.value, close: x.value }))).map(b => {
+        const rec = uniqueByDate.get(b.time) || {};
+        return { ...b, volume: rec.volume || 0, value: rec.value || 0 };
+      });
+      const pineSubPlots = [];
+      const pineSubHlines = [];
+      for (const script of (tvState.pineScripts || [])) {
+        if (!script.enabled) continue;
+        const res = runPineScript(script.code, pineBars);
+        if (res.error) continue;
+        if (res.overlay) {
+          for (const pl of res.plots) {
+            if (pl.data.length > 0) chart.addLineSeries(indLineOpts(pl.color, pl.title, 0, pl.width)).setData(pl.data);
+          }
+          for (const hl of res.hlines) {
+            mainSeries.createPriceLine({ price: hl.price, color: hl.color, lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '' });
+          }
+        } else {
+          pineSubPlots.push(...res.plots);
+          pineSubHlines.push(...res.hlines);
+        }
+      }
+
+      tvState.orderedTimes = (useCandleMode ? candleData : lineData).map(x => x.time);
+      chart.timeScale().fitContent();
+
+      const lastKey = tvState.orderedTimes[tvState.orderedTimes.length - 1];
+      tvState.latestPoint = tvState.pointsByTime[lastKey] || null;
+      updateTvLegend(tvState.latestPoint);
+
+      // Optional synchronized RSI (14) pane
+      const rsiWrap = document.getElementById('tvRsiWrap');
+      const rsiContainer = document.getElementById('tvRsiContainer');
+      if (rsiWrap && rsiContainer) {
+        if (tvState.indicators.rsi || pineSubPlots.length > 0) {
+          rsiWrap.classList.remove('hidden');
+          const rsiChart = window.LightweightCharts.createChart(rsiContainer, {
+            width: Math.max(rsiContainer.clientWidth || w, 200),
+            height: 135,
+            layout: { background: { type: 'solid', color: bg }, textColor: txtColor, fontFamily: "'Cairo', system-ui, sans-serif", fontSize: 10 },
+            grid: { vertLines: { color: gridColor }, horzLines: { color: gridColor } },
+            rightPriceScale: { borderColor, scaleMargins: { top: 0.1, bottom: 0.1 } },
+            timeScale: { borderColor, visible: true, rightOffset: 3, barSpacing: 16, minBarSpacing: 3 },
+            crosshair: { mode: window.LightweightCharts.CrosshairMode.Normal },
+          });
+          if (tvState.indicators.rsi) {
+            const rsiData = calcRsiSeries(indSrcPts, 14);
+            const rsiSeries = rsiChart.addLineSeries({ color: '#9333ea', lineWidth: 2, priceLineVisible: false });
+            rsiSeries.setData(rsiData);
+            rsiSeries.createPriceLine({ price: 70, color: '#ef5350', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '' });
+            rsiSeries.createPriceLine({ price: 30, color: '#26a69a', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '' });
+          }
+          for (const pl of pineSubPlots) {
+            if (pl.data.length > 0) {
+              const s = rsiChart.addLineSeries({ color: pl.color, lineWidth: pl.width, title: pl.title, priceLineVisible: false });
+              s.setData(pl.data);
+              for (const hl of pineSubHlines) {
+                s.createPriceLine({ price: hl.price, color: hl.color, lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '' });
+              }
+            }
+          }
+          rsiChart.timeScale().fitContent();
+          tvState.rsiChart = rsiChart;
+          chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
+            if (range && tvState.rsiChart) tvState.rsiChart.timeScale().setVisibleLogicalRange(range);
+          });
+        } else {
+          rsiWrap.classList.add('hidden');
+        }
+      }
+
+      chart.subscribeCrosshairMove((param) => {
+        if (!param || !param.time) {
+          updateTvLegend(tvState.latestPoint);
+          return;
+        }
+        const tStr = typeof param.time === 'string'
+          ? param.time
+          : `${param.time.year}-${String(param.time.month).padStart(2, '0')}-${String(param.time.day).padStart(2, '0')}`;
+        updateTvLegend(tvState.pointsByTime[tStr] || tvState.latestPoint);
+      });
+
+      chart.timeScale().subscribeVisibleLogicalRangeChange(() => renderTvDrawings());
+
+      tvState.chart = chart;
+      tvState.mainSeries = mainSeries;
+      if (barsCountEl) barsCountEl.textContent = `${primaryCount} جلسة معروضة`;
+      updateTvDrawToolUi();
+      requestAnimationFrame(renderTvDrawings);
+
+      if (window.ResizeObserver) {
+        const ro = new ResizeObserver(() => {
+          if (tvState.chart && container.clientWidth > 0 && container.clientHeight > 0) {
+            tvState.chart.applyOptions({ width: container.clientWidth, height: container.clientHeight });
+          }
+          if (tvState.rsiChart && rsiContainer && rsiContainer.clientWidth > 0) {
+            tvState.rsiChart.applyOptions({ width: rsiContainer.clientWidth, height: 135 });
+          }
+          renderTvDrawings();
+        });
+        ro.observe(container);
+        tvState.resizeObserver = ro;
+      }
+    }
+
     // ==================== SIGNALS GUIDE ====================
     const GUIDE_ITEMS = [
       {
@@ -4198,6 +5611,7 @@ function jsonOut(obj) {
       if (tabName === 'dashboard') renderDashboard();
       if (tabName === 'compare') renderCompareTab();
       if (tabName === 'guide') renderSignalsGuide();
+      if (tabName === 'charts') setTimeout(renderTradingViewTab, 20);
     }
 
     function switchImportMode(mode) {
@@ -4223,6 +5637,600 @@ function jsonOut(obj) {
       document.getElementById('emptyStartImportBtn').addEventListener('click', () => switchTab('import'));
       const openGuideBtn = document.getElementById('openGuideFromSessionsBtn');
       if (openGuideBtn) openGuideBtn.addEventListener('click', () => switchTab('guide'));
+      const tvSel = document.getElementById('tvSymbolSelect');
+      if (tvSel) {
+        tvSel.addEventListener('change', () => {
+          tvState.symbol = tvSel.value;
+          renderTradingViewTab();
+        });
+      }
+      const stepTvSym = (delta) => {
+        const sel = document.getElementById('tvSymbolSelect');
+        if (!sel || sel.options.length < 2) return;
+        const idx = Math.max(0, sel.selectedIndex);
+        const nextIdx = (idx + delta + sel.options.length) % sel.options.length;
+        sel.selectedIndex = nextIdx;
+        tvState.symbol = sel.value;
+        renderTradingViewTab();
+      };
+      document.getElementById('tvPrevSymBtn')?.addEventListener('click', () => stepTvSym(-1));
+      document.getElementById('tvNextSymBtn')?.addEventListener('click', () => stepTvSym(1));
+      document.getElementById('tvFavToggleBtn')?.addEventListener('click', () => {
+        if (tvState.symbol) {
+          toggleWatchlist(tvState.symbol);
+          syncTvSymbolSelect();
+        }
+      });
+      document.querySelectorAll('.tv-type-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          tvState.chartType = btn.getAttribute('data-tv-type') || 'candles';
+          renderTradingViewTab();
+        });
+      });
+      document.getElementById('tvToggleVwapBtn')?.addEventListener('click', () => {
+        tvState.showVwap = !tvState.showVwap;
+        renderTradingViewTab();
+      });
+      document.getElementById('tvToggleVolBtn')?.addEventListener('click', () => {
+        tvState.showVolume = !tvState.showVolume;
+        renderTradingViewTab();
+      });
+      document.getElementById('tvFitBtn')?.addEventListener('click', () => {
+        tvState.chart?.timeScale().fitContent();
+      });
+      document.getElementById('tvOpenBulkOhlcBtn')?.addEventListener('click', () => {
+        document.getElementById('openBulkOhlcBtn')?.click();
+      });
+
+      // Pro Drawing toolbar events (live preview + select + style + delete)
+      document.querySelectorAll('.tv-tool-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          tvState.activeTool = btn.getAttribute('data-tv-tool') || 'cursor';
+          tvState.pendingPoint = null;
+          tvState.previewPoint = null;
+          tvState.selectedDrawIdx = -1;
+          syncTvStyleBar();
+          updateTvDrawToolUi();
+          renderTvDrawings();
+        });
+      });
+      document.getElementById('tvUndoDrawBtn')?.addEventListener('click', () => {
+        const list = tvState.drawingsBySymbol[tvState.symbol] || [];
+        if (list.length > 0) {
+          list.pop();
+          tvState.drawingsBySymbol[tvState.symbol] = list;
+          tvState.selectedDrawIdx = -1;
+          saveTvJson(TV_DRAW_KEY, tvState.drawingsBySymbol);
+          syncTvStyleBar();
+          renderTvDrawings();
+          showToast('تم التراجع عن آخر رسم', 'info');
+        }
+      });
+      document.getElementById('tvClearDrawBtn')?.addEventListener('click', () => {
+        tvState.drawingsBySymbol[tvState.symbol] = [];
+        tvState.pendingPoint = null;
+        tvState.previewPoint = null;
+        tvState.selectedDrawIdx = -1;
+        saveTvJson(TV_DRAW_KEY, tvState.drawingsBySymbol);
+        syncTvStyleBar();
+        updateTvDrawToolUi();
+        renderTvDrawings();
+        showToast('تم مسح رسومات هذا السهم', 'info');
+      });
+
+      const svgEl = document.getElementById('tvDrawSvg');
+      svgEl?.addEventListener('pointermove', (e) => {
+        if (!tvState.pendingPoint || tvState.activeTool === 'cursor') return;
+        const pt = tvCoordToPoint(e.clientX, e.clientY);
+        if (pt) {
+          tvState.previewPoint = pt;
+          renderTvDrawings();
+        }
+      });
+      svgEl?.addEventListener('click', (e) => {
+        if (tvState.activeTool === 'cursor' || !tvState.symbol) return;
+        const pt = tvCoordToPoint(e.clientX, e.clientY);
+        if (!pt) return;
+        const list = tvState.drawingsBySymbol[tvState.symbol] || [];
+        if (tvState.activeTool === 'hline') {
+          list.push({ type: 'hline', price: pt.price, ...tvState.defaultStyle, dash: 'dashed' });
+          tvState.drawingsBySymbol[tvState.symbol] = list;
+          tvState.selectedDrawIdx = list.length - 1;
+          saveTvJson(TV_DRAW_KEY, tvState.drawingsBySymbol);
+          tvState.activeTool = 'cursor';
+        } else if (tvState.activeTool === 'vline') {
+          list.push({ type: 'vline', time: pt.time, ...tvState.defaultStyle, dash: 'dashed' });
+          tvState.drawingsBySymbol[tvState.symbol] = list;
+          tvState.selectedDrawIdx = list.length - 1;
+          saveTvJson(TV_DRAW_KEY, tvState.drawingsBySymbol);
+          tvState.activeTool = 'cursor';
+        } else if (tvState.activeTool === 'text') {
+          tvState.pendingTextPoint = pt;
+          document.getElementById('tvTextNoteInput').value = '';
+          document.getElementById('tvTextNoteModal')?.classList.remove('hidden');
+          setTimeout(() => document.getElementById('tvTextNoteInput')?.focus(), 30);
+          return;
+        } else {
+          if (!tvState.pendingPoint) {
+            tvState.pendingPoint = pt;
+            tvState.previewPoint = pt;
+          } else {
+            list.push(tvState.activeTool === 'fib'
+              ? { type: 'fib', p1: tvState.pendingPoint, p2: pt, ...tvState.defaultStyle, fibLevels: JSON.parse(JSON.stringify(tvState.defaultFibLevels)), fibShowBg: tvState.defaultFibShowBg }
+              : { type: tvState.activeTool, p1: tvState.pendingPoint, p2: pt, ...tvState.defaultStyle });
+            tvState.drawingsBySymbol[tvState.symbol] = list;
+            tvState.selectedDrawIdx = list.length - 1;
+            saveTvJson(TV_DRAW_KEY, tvState.drawingsBySymbol);
+            tvState.pendingPoint = null;
+            tvState.previewPoint = null;
+            tvState.activeTool = 'cursor';
+          }
+        }
+        syncTvStyleBar();
+        updateTvDrawToolUi();
+        renderTvDrawings();
+      });
+
+
+      // Fibonacci Levels Customization Modal
+      const renderFibModalList = () => {
+        const list = tvState.drawingsBySymbol[tvState.symbol] || [];
+        const d = list[tvState.selectedDrawIdx];
+        if (!d || d.type !== 'fib') return;
+        if (!Array.isArray(d.fibLevels)) d.fibLevels = JSON.parse(JSON.stringify(tvState.defaultFibLevels));
+        const bgChk = document.getElementById('tvFibShowBg');
+        if (bgChk) bgChk.checked = d.fibShowBg !== undefined ? Boolean(d.fibShowBg) : tvState.defaultFibShowBg;
+        const box = document.getElementById('tvFibLevelsList');
+        if (!box) return;
+        box.innerHTML = d.fibLevels.map((f, fi) => `
+          <div class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 dark:border-[#2a2e39] bg-slate-50 dark:bg-[#131722]">
+            <input type="checkbox" class="w-4 h-4 accent-indigo-600" data-fib-en="${fi}" ${f.enabled !== false ? 'checked' : ''} />
+            <input type="number" step="0.001" value="${Number(f.lvl)}" data-fib-val="${fi}" dir="ltr" class="flex-1 h-8 px-2 rounded-md border border-slate-300 dark:border-[#363a45] bg-white dark:bg-[#1e222d] text-xs font-bold tabular-nums" />
+            <input type="color" value="${f.c || '#2962FF'}" data-fib-col="${fi}" class="h-8 w-9 rounded border border-slate-300 dark:border-[#363a45] bg-transparent cursor-pointer" />
+            <button type="button" data-fib-del="${fi}" class="p-1.5 rounded-md text-rose-500 hover:bg-rose-100 dark:hover:bg-rose-900/30" title="حذف المستوى">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        `).join('');
+        if (window.lucide) lucide.createIcons();
+
+        const saveFib = () => { saveTvJson(TV_DRAW_KEY, tvState.drawingsBySymbol); renderTvDrawings(); };
+        box.querySelectorAll('[data-fib-en]').forEach(el => el.addEventListener('change', () => {
+          d.fibLevels[Number(el.getAttribute('data-fib-en'))].enabled = el.checked;
+          saveFib();
+        }));
+        box.querySelectorAll('[data-fib-val]').forEach(el => el.addEventListener('change', () => {
+          const v = parseFloat(el.value);
+          if (Number.isFinite(v)) { d.fibLevels[Number(el.getAttribute('data-fib-val'))].lvl = v; saveFib(); }
+        }));
+        box.querySelectorAll('[data-fib-col]').forEach(el => el.addEventListener('input', () => {
+          d.fibLevels[Number(el.getAttribute('data-fib-col'))].c = el.value;
+          saveFib();
+        }));
+        box.querySelectorAll('[data-fib-del]').forEach(el => el.addEventListener('click', () => {
+          d.fibLevels.splice(Number(el.getAttribute('data-fib-del')), 1);
+          saveFib();
+          renderFibModalList();
+        }));
+      };
+
+      document.getElementById('tvOpenFibSettingsBtn')?.addEventListener('click', () => {
+        renderFibModalList();
+        document.getElementById('tvFibModal')?.classList.remove('hidden');
+      });
+      document.getElementById('closeTvFibModal')?.addEventListener('click', () => {
+        document.getElementById('tvFibModal')?.classList.add('hidden');
+      });
+      document.getElementById('tvFibShowBg')?.addEventListener('change', (e) => {
+        const list = tvState.drawingsBySymbol[tvState.symbol] || [];
+        const d = list[tvState.selectedDrawIdx];
+        if (!d || d.type !== 'fib') return;
+        d.fibShowBg = e.target.checked;
+        saveTvJson(TV_DRAW_KEY, tvState.drawingsBySymbol);
+        renderTvDrawings();
+      });
+      document.getElementById('tvFibAddLevelBtn')?.addEventListener('click', () => {
+        const list = tvState.drawingsBySymbol[tvState.symbol] || [];
+        const d = list[tvState.selectedDrawIdx];
+        if (!d || d.type !== 'fib') return;
+        const v = parseFloat(document.getElementById('tvFibNewRatio')?.value);
+        const c = document.getElementById('tvFibNewColor')?.value || '#06b6d4';
+        if (!Number.isFinite(v)) { showToast('أدخل رقم مستوى صحيح (مثل 1.618)', 'error'); return; }
+        if (!Array.isArray(d.fibLevels)) d.fibLevels = JSON.parse(JSON.stringify(tvState.defaultFibLevels));
+        d.fibLevels.push({ lvl: v, c, enabled: true });
+        document.getElementById('tvFibNewRatio').value = '';
+        saveTvJson(TV_DRAW_KEY, tvState.drawingsBySymbol);
+        renderFibModalList();
+        renderTvDrawings();
+      });
+      document.getElementById('tvFibResetBtn')?.addEventListener('click', () => {
+        const list = tvState.drawingsBySymbol[tvState.symbol] || [];
+        const d = list[tvState.selectedDrawIdx];
+        if (!d || d.type !== 'fib') return;
+        d.fibLevels = [
+          { lvl: 0, c: '#787b86', enabled: true },
+          { lvl: 0.236, c: '#ef5350', enabled: true },
+          { lvl: 0.382, c: '#f59e0b', enabled: true },
+          { lvl: 0.5, c: '#26a69a', enabled: true },
+          { lvl: 0.618, c: '#2962FF', enabled: true },
+          { lvl: 0.786, c: '#a855f7', enabled: true },
+          { lvl: 1, c: '#787b86', enabled: true },
+        ];
+        d.fibShowBg = true;
+        saveTvJson(TV_DRAW_KEY, tvState.drawingsBySymbol);
+        renderFibModalList();
+        renderTvDrawings();
+      });
+      document.getElementById('tvFibSaveDefaultBtn')?.addEventListener('click', () => {
+        const list = tvState.drawingsBySymbol[tvState.symbol] || [];
+        const d = list[tvState.selectedDrawIdx];
+        if (!d || d.type !== 'fib') return;
+        tvState.defaultFibLevels = JSON.parse(JSON.stringify(d.fibLevels || tvState.defaultFibLevels));
+        tvState.defaultFibShowBg = d.fibShowBg !== undefined ? Boolean(d.fibShowBg) : true;
+        showToast('تم اعتماد هذه المستويات كافتراضي لأي فيبوناتشي جديد', 'success');
+      });
+
+      // Style Bar handlers
+      document.querySelectorAll('#tvColorSwatches [data-tv-color]').forEach(sw => {
+        sw.addEventListener('click', () => {
+          const c = sw.getAttribute('data-tv-color');
+          const list = tvState.drawingsBySymbol[tvState.symbol] || [];
+          const d = list[tvState.selectedDrawIdx];
+          if (!d) return;
+          d.color = c;
+          tvState.defaultStyle.color = c;
+          saveTvJson(TV_DRAW_KEY, tvState.drawingsBySymbol);
+          syncTvStyleBar();
+          renderTvDrawings();
+        });
+      });
+      document.getElementById('tvStyleWidth')?.addEventListener('change', (e) => {
+        const list = tvState.drawingsBySymbol[tvState.symbol] || [];
+        const d = list[tvState.selectedDrawIdx];
+        if (!d) return;
+        d.width = Number(e.target.value) || 2;
+        tvState.defaultStyle.width = d.width;
+        saveTvJson(TV_DRAW_KEY, tvState.drawingsBySymbol);
+        renderTvDrawings();
+      });
+      document.getElementById('tvStyleDash')?.addEventListener('change', (e) => {
+        const list = tvState.drawingsBySymbol[tvState.symbol] || [];
+        const d = list[tvState.selectedDrawIdx];
+        if (!d) return;
+        d.dash = e.target.value;
+        tvState.defaultStyle.dash = d.dash;
+        saveTvJson(TV_DRAW_KEY, tvState.drawingsBySymbol);
+        renderTvDrawings();
+      });
+      document.getElementById('tvDeleteSelectedBtn')?.addEventListener('click', () => {
+        const list = tvState.drawingsBySymbol[tvState.symbol] || [];
+        if (tvState.selectedDrawIdx >= 0 && tvState.selectedDrawIdx < list.length) {
+          list.splice(tvState.selectedDrawIdx, 1);
+          tvState.drawingsBySymbol[tvState.symbol] = list;
+          tvState.selectedDrawIdx = -1;
+          saveTvJson(TV_DRAW_KEY, tvState.drawingsBySymbol);
+          syncTvStyleBar();
+          renderTvDrawings();
+          showToast('تم حذف الرسم المحدد', 'info');
+        }
+      });
+      // Live drag handler (works even when cursor leaves SVG slightly)
+      window.addEventListener('pointermove', (e) => {
+        const ds = tvState.dragState;
+        if (!ds) return;
+        const curPt = tvCoordToPoint(e.clientX, e.clientY);
+        if (!curPt) return;
+        const list = tvState.drawingsBySymbol[tvState.symbol] || [];
+        const d = list[ds.idx];
+        if (!d) return;
+
+        const dPrice = curPt.price - ds.startPt.price;
+        const iStart = tvState.orderedTimes.indexOf(ds.startPt.time);
+        const iCur = tvState.orderedTimes.indexOf(curPt.time);
+        const shiftTime = (origTime) => {
+          if (iStart < 0 || iCur < 0 || tvState.orderedTimes.length === 0) return origTime;
+          const idx0 = tvState.orderedTimes.indexOf(origTime);
+          if (idx0 < 0) return origTime;
+          const nextIdx = Math.max(0, Math.min(tvState.orderedTimes.length - 1, idx0 + (iCur - iStart)));
+          return tvState.orderedTimes[nextIdx];
+        };
+
+        if (ds.mode === 'p1' && d.p1) {
+          d.p1 = { time: curPt.time, price: curPt.price };
+        } else if (ds.mode === 'p2' && d.p2) {
+          d.p2 = { time: curPt.time, price: curPt.price };
+        } else if (d.type === 'hline') {
+          d.price = Number((ds.orig.price + dPrice).toFixed(4));
+        } else if (d.type === 'vline') {
+          d.time = curPt.time;
+        } else if (d.type === 'text') {
+          d.time = shiftTime(ds.orig.time);
+          d.price = Number((ds.orig.price + dPrice).toFixed(4));
+        } else if (d.p1 && d.p2 && ds.orig.p1 && ds.orig.p2) {
+          d.p1 = { time: shiftTime(ds.orig.p1.time), price: Number((ds.orig.p1.price + dPrice).toFixed(4)) };
+          d.p2 = { time: shiftTime(ds.orig.p2.time), price: Number((ds.orig.p2.price + dPrice).toFixed(4)) };
+        }
+        renderTvDrawings();
+        syncTvStyleBar();
+      });
+
+      window.addEventListener('pointerup', () => {
+        if (!tvState.dragState) return;
+        tvState.dragState = null;
+        if (tvState.chart) {
+          tvState.chart.applyOptions({
+            handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
+            handleScale: { axisPressedMouseMove: true, mouseWheel: true, pinch: true },
+          });
+        }
+        saveTvJson(TV_DRAW_KEY, tvState.drawingsBySymbol);
+      });
+
+      // Exact numeric price editing inside Style Bar
+      const applyStylePriceEdit = () => {
+        const list = tvState.drawingsBySymbol[tvState.symbol] || [];
+        const d = list[tvState.selectedDrawIdx];
+        if (!d) return;
+        const v1 = parseFloat(document.getElementById('tvStyleP1')?.value);
+        const v2 = parseFloat(document.getElementById('tvStyleP2')?.value);
+        if ((d.type === 'hline' || d.type === 'text') && Number.isFinite(v1)) {
+          d.price = v1;
+        } else if (d.p1 && d.p2) {
+          if (Number.isFinite(v1)) d.p1.price = v1;
+          if (Number.isFinite(v2)) d.p2.price = v2;
+        }
+        saveTvJson(TV_DRAW_KEY, tvState.drawingsBySymbol);
+        renderTvDrawings();
+      };
+      document.getElementById('tvStyleP1')?.addEventListener('change', applyStylePriceEdit);
+      document.getElementById('tvStyleP2')?.addEventListener('change', applyStylePriceEdit);
+
+      document.getElementById('tvCloseStyleBarBtn')?.addEventListener('click', () => {
+        tvState.selectedDrawIdx = -1;
+        syncTvStyleBar();
+        renderTvDrawings();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (document.getElementById('tab-charts')?.classList.contains('hidden')) return;
+        const tag = (e.target && e.target.tagName) || '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if ((e.key === 'Delete' || e.key === 'Backspace') && tvState.selectedDrawIdx >= 0) {
+          document.getElementById('tvDeleteSelectedBtn')?.click();
+        } else if (e.key === 'Escape') {
+          tvState.activeTool = 'cursor';
+          tvState.pendingPoint = null;
+          tvState.previewPoint = null;
+          tvState.selectedDrawIdx = -1;
+          syncTvStyleBar();
+          updateTvDrawToolUi();
+          renderTvDrawings();
+        }
+      });
+
+      // Text Note modal events
+      document.getElementById('tvCancelTextNoteBtn')?.addEventListener('click', () => {
+        document.getElementById('tvTextNoteModal')?.classList.add('hidden');
+        tvState.pendingTextPoint = null;
+      });
+      document.getElementById('tvSaveTextNoteBtn')?.addEventListener('click', () => {
+        const txt = (document.getElementById('tvTextNoteInput')?.value || '').trim();
+        if (txt && tvState.pendingTextPoint) {
+          const list = tvState.drawingsBySymbol[tvState.symbol] || [];
+          list.push({ type: 'text', time: tvState.pendingTextPoint.time, price: tvState.pendingTextPoint.price, text: txt, color: '#4f46e5' });
+          tvState.drawingsBySymbol[tvState.symbol] = list;
+          tvState.selectedDrawIdx = list.length - 1;
+          saveTvJson(TV_DRAW_KEY, tvState.drawingsBySymbol);
+        }
+        document.getElementById('tvTextNoteModal')?.classList.add('hidden');
+        tvState.pendingTextPoint = null;
+        tvState.activeTool = 'cursor';
+        syncTvStyleBar();
+        updateTvDrawToolUi();
+        renderTvDrawings();
+      });
+
+      // Chart-Only Historical OHLCV parser & modal events
+      function parseChartHistoryText(raw) {
+        const lines = String(raw || '').replace(/\r/g, '').split('\n').map(l => l.trim()).filter(Boolean);
+        const out = [];
+        for (const line of lines) {
+          // Skip header lines
+          if (/^(date|time|التاريخ)/i.test(line)) continue;
+          const parts = line.includes('\t') ? line.split('\t') : line.includes(';') ? line.split(';') : line.split(',');
+          if (parts.length < 5) continue;
+          const clean = (s) => parseSmartNumber(String(s || '').replace(/"/g, '').trim());
+          const tRaw = String(parts[0] || '').replace(/"/g, '').trim();
+          const time = toTvDateStr(tRaw);
+          if (!time) continue;
+          const open = clean(parts[1]);
+          const high = clean(parts[2]);
+          const low = clean(parts[3]);
+          const close = clean(parts[4]);
+          const volume = parts.length >= 6 ? clean(parts[5]) : 0;
+          if (![open, high, low, close].every(v => Number.isFinite(v) && v > 0)) continue;
+          out.push({
+            time,
+            open,
+            high: Math.max(open, high, low, close),
+            low: Math.min(open, high, low, close),
+            close,
+            volume: Number.isFinite(volume) && volume > 0 ? volume : 0,
+          });
+        }
+        return out;
+      }
+
+      const updateTvHistSummary = () => {
+        const sym = normalizeSymKey(document.getElementById('tvHistSymbolInput')?.value || tvState.symbol || '');
+        const arr = (tvState.chartHistoryBySymbol && tvState.chartHistoryBySymbol[sym]) || [];
+        const sumEl = document.getElementById('tvHistSummary');
+        if (!sumEl) return;
+        if (arr.length === 0) {
+          sumEl.textContent = sym ? `لا توجد بيانات تاريخية منفصلة محفوظة حالياً للسهم ${sym}.` : '';
+        } else {
+          const sorted = [...arr].sort((a, b) => a.time.localeCompare(b.time));
+          sumEl.textContent = `المحفوظ حالياً للسهم ${sym}: ${sorted.length} جلسة (${sorted[0].time} ← ${sorted[sorted.length - 1].time}).`;
+        }
+      };
+
+      document.getElementById('tvOpenHistModalBtn')?.addEventListener('click', () => {
+        const symEl = document.getElementById('tvHistSymbolInput');
+        if (symEl) symEl.value = tvState.symbol || '';
+        document.getElementById('tvHistError')?.classList.add('hidden');
+        updateTvHistSummary();
+        document.getElementById('tvHistModal')?.classList.remove('hidden');
+      });
+      document.getElementById('tvHistSymbolInput')?.addEventListener('input', updateTvHistSummary);
+      document.getElementById('closeTvHistModal')?.addEventListener('click', () => document.getElementById('tvHistModal')?.classList.add('hidden'));
+      document.getElementById('tvHistCancelBtn')?.addEventListener('click', () => document.getElementById('tvHistModal')?.classList.add('hidden'));
+      document.getElementById('tvHistFileInput')?.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => { document.getElementById('tvHistPasteInput').value = String(reader.result || ''); };
+        reader.readAsText(file, 'utf-8');
+        e.target.value = '';
+      });
+      document.getElementById('tvHistImportBtn')?.addEventListener('click', () => {
+        const sym = normalizeSymKey(document.getElementById('tvHistSymbolInput')?.value || '');
+        const raw = document.getElementById('tvHistPasteInput')?.value || '';
+        const mode = document.getElementById('tvHistModeSelect')?.value || 'merge';
+        const errEl = document.getElementById('tvHistError');
+        if (!sym) {
+          errEl.textContent = 'اكتب رمز السهم أولاً (مثال: COMI).';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        const parsed = parseChartHistoryText(raw);
+        if (parsed.length === 0) {
+          errEl.textContent = 'لم يتم العثور على صفوف OHLC صالحة. تأكد من الترتيب: Date, Open, High, Low, Close, Volume.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        errEl.classList.add('hidden');
+        const map = new Map();
+        if (mode === 'merge') {
+          for (const ex of (tvState.chartHistoryBySymbol[sym] || [])) map.set(ex.time, ex);
+        }
+        for (const p of parsed) map.set(p.time, p);
+        tvState.chartHistoryBySymbol[sym] = [...map.values()].sort((a, b) => a.time.localeCompare(b.time));
+        saveTvJson(TV_HIST_KEY, tvState.chartHistoryBySymbol);
+        tvState.symbol = sym;
+        document.getElementById('tvHistPasteInput').value = '';
+        updateTvHistSummary();
+        document.getElementById('tvHistModal')?.classList.add('hidden');
+        renderTradingViewTab();
+        showToast(`تم حفظ ${parsed.length} جلسة في الشارت فقط للسهم ${sym} بدون المساس بسجل الجلسات`, 'success');
+      });
+      document.getElementById('tvHistClearSymBtn')?.addEventListener('click', () => {
+        const sym = normalizeSymKey(document.getElementById('tvHistSymbolInput')?.value || '');
+        if (!sym) return;
+        delete tvState.chartHistoryBySymbol[sym];
+        saveTvJson(TV_HIST_KEY, tvState.chartHistoryBySymbol);
+        updateTvHistSummary();
+        renderTradingViewTab();
+        showToast(`تم مسح البيانات التاريخية المنفصلة للسهم ${sym} فقط`, 'info');
+      });
+      document.getElementById('tvDataSourceSelect')?.addEventListener('change', (e) => {
+        tvState.dataSource = e.target.value;
+        renderTradingViewTab();
+      });
+
+      // Pine Script Editor modal events
+      document.getElementById('tvOpenPineBtn')?.addEventListener('click', () => {
+        const codeEl = document.getElementById('tvPineCodeInput');
+        if (codeEl && !codeEl.value.trim()) codeEl.value = PINE_TEMPLATES.emaCross;
+        document.getElementById('tvPineError')?.classList.add('hidden');
+        renderPineSavedList();
+        document.getElementById('tvPineModal')?.classList.remove('hidden');
+      });
+      document.getElementById('closeTvPineModal')?.addEventListener('click', () => {
+        document.getElementById('tvPineModal')?.classList.add('hidden');
+      });
+      document.querySelectorAll('[data-pine-tpl]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const k = btn.getAttribute('data-pine-tpl');
+          const codeEl = document.getElementById('tvPineCodeInput');
+          if (codeEl && PINE_TEMPLATES[k]) {
+            codeEl.value = PINE_TEMPLATES[k];
+            codeEl.removeAttribute('data-edit-idx');
+          }
+          const nameEl = document.getElementById('tvPineNameInput');
+          if (nameEl) nameEl.value = btn.textContent.trim();
+        });
+      });
+      document.getElementById('tvPineSaveBtn')?.addEventListener('click', () => {
+        const name = (document.getElementById('tvPineNameInput')?.value || '').trim() || 'مؤشر Pine مخصّص';
+        const codeEl = document.getElementById('tvPineCodeInput');
+        const code = (codeEl?.value || '').trim();
+        const errEl = document.getElementById('tvPineError');
+        const sampleBars = [{ time: '2026-01-01', open: 10, high: 11, low: 9.5, close: 10.5, volume: 1000, value: 10500 }];
+        const test = runPineScript(code, sampleBars);
+        if (test.error) {
+          errEl.textContent = `خطأ في الكود: ${test.error}`;
+          errEl.classList.remove('hidden');
+          return;
+        }
+        errEl.classList.add('hidden');
+        const editIdxAttr = codeEl.getAttribute('data-edit-idx');
+        if (editIdxAttr !== null && editIdxAttr !== '' && tvState.pineScripts[Number(editIdxAttr)]) {
+          tvState.pineScripts[Number(editIdxAttr)] = { name, code, enabled: true };
+          codeEl.removeAttribute('data-edit-idx');
+        } else {
+          tvState.pineScripts.push({ name, code, enabled: true });
+        }
+        saveTvJson(TV_PINE_KEY, tvState.pineScripts);
+        renderPineSavedList();
+        renderTradingViewTab();
+        showToast('تم حفظ وتشغيل المؤشر على الشارت', 'success');
+      });
+
+      // Indicators modal events
+      const syncIndModalCheckboxes = () => {
+        document.querySelectorAll('#tvIndicatorsModal [data-tv-ind]').forEach(cb => {
+          const k = cb.getAttribute('data-tv-ind');
+          if (k === 'vwap') cb.checked = tvState.showVwap;
+          else if (k === 'volume') cb.checked = tvState.showVolume;
+          else cb.checked = Boolean(tvState.indicators[k]);
+        });
+      };
+      document.getElementById('tvOpenIndicatorsBtn')?.addEventListener('click', () => {
+        syncIndModalCheckboxes();
+        document.getElementById('tvIndicatorsModal')?.classList.remove('hidden');
+      });
+      document.getElementById('closeTvIndicatorsModal')?.addEventListener('click', () => {
+        document.getElementById('tvIndicatorsModal')?.classList.add('hidden');
+      });
+      document.getElementById('tvDoneIndBtn')?.addEventListener('click', () => {
+        document.getElementById('tvIndicatorsModal')?.classList.add('hidden');
+      });
+      document.querySelectorAll('#tvIndicatorsModal [data-tv-ind]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const k = cb.getAttribute('data-tv-ind');
+          if (k === 'vwap') tvState.showVwap = cb.checked;
+          else if (k === 'volume') tvState.showVolume = cb.checked;
+          else {
+            tvState.indicators[k] = cb.checked;
+            saveTvJson(TV_IND_KEY, tvState.indicators);
+          }
+          renderTradingViewTab();
+        });
+      });
+      document.getElementById('tvClearAllIndBtn')?.addEventListener('click', () => {
+        tvState.showVwap = false;
+        tvState.showVolume = false;
+        for (const k of Object.keys(tvState.indicators)) tvState.indicators[k] = false;
+        saveTvJson(TV_IND_KEY, tvState.indicators);
+        syncIndModalCheckboxes();
+        renderTradingViewTab();
+      });
+      document.getElementById('modalOpenTvChartBtn')?.addEventListener('click', () => {
+        if (state.activeModalSymbol) {
+          tvState.symbol = state.activeModalSymbol;
+        }
+        document.getElementById('stockModal')?.classList.add('hidden');
+        switchTab('charts');
+      });
       const guideSearch = document.getElementById('guideSearchInput');
       if (guideSearch) guideSearch.addEventListener('input', renderSignalsGuide);
       document.querySelectorAll('.guide-cat-btn').forEach(btn => {
@@ -4244,6 +6252,9 @@ function jsonOut(obj) {
         saveState();
         renderDashboard();
         renderCompareTab();
+        if (!document.getElementById('tab-charts')?.classList.contains('hidden')) {
+          renderTradingViewTab();
+        }
       });
 
       // Currency & filters
@@ -5151,5 +7162,209 @@ function jsonOut(obj) {
       });
     });
   </script>
+
+  <!-- TradingView Indicators Modal -->
+  <div id="tvIndicatorsModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white dark:bg-[#1e222d] rounded-2xl border border-slate-200 dark:border-[#2a2e39] shadow-2xl w-full max-w-md max-h-[85dvh] overflow-y-auto p-4 sm:p-5 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-lg bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 flex items-center justify-center font-serif italic font-bold text-base">fx</span>
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold">المؤشرات الفنية</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">تُحسب تلقائياً من جلساتك وتُحفظ اختياراتك</p>
+          </div>
+        </div>
+        <button id="closeTvIndicatorsModal" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-[#2a2e39]">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="space-y-2 text-xs sm:text-sm" id="tvIndicatorsList">
+        <label class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 dark:border-[#2a2e39] hover:bg-slate-50 dark:hover:bg-[#2a2e39]/60 cursor-pointer">
+          <span class="flex items-center gap-2 font-bold"><span class="w-3 h-3 rounded-full bg-amber-500"></span>VWAP (متوسط التكلفة المرجح)</span>
+          <input type="checkbox" data-tv-ind="vwap" class="w-4 h-4 accent-indigo-600" />
+        </label>
+        <label class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 dark:border-[#2a2e39] hover:bg-slate-50 dark:hover:bg-[#2a2e39]/60 cursor-pointer">
+          <span class="flex items-center gap-2 font-bold"><span class="w-3 h-3 rounded-full bg-teal-500"></span>الحجم (Volume - كمية الأسهم)</span>
+          <input type="checkbox" data-tv-ind="volume" class="w-4 h-4 accent-indigo-600" />
+        </label>
+        <label class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 dark:border-[#2a2e39] hover:bg-slate-50 dark:hover:bg-[#2a2e39]/60 cursor-pointer">
+          <span class="flex items-center gap-2 font-bold"><span class="w-3 h-3 rounded-full bg-sky-500"></span>SMA 5 (متوسط بسيط 5 جلسات)</span>
+          <input type="checkbox" data-tv-ind="sma5" class="w-4 h-4 accent-indigo-600" />
+        </label>
+        <label class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 dark:border-[#2a2e39] hover:bg-slate-50 dark:hover:bg-[#2a2e39]/60 cursor-pointer">
+          <span class="flex items-center gap-2 font-bold"><span class="w-3 h-3 rounded-full bg-blue-600"></span>SMA 10 (متوسط بسيط 10 جلسات)</span>
+          <input type="checkbox" data-tv-ind="sma10" class="w-4 h-4 accent-indigo-600" />
+        </label>
+        <label class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 dark:border-[#2a2e39] hover:bg-slate-50 dark:hover:bg-[#2a2e39]/60 cursor-pointer">
+          <span class="flex items-center gap-2 font-bold"><span class="w-3 h-3 rounded-full bg-indigo-500"></span>SMA 20 (متوسط بسيط 20 جلسة)</span>
+          <input type="checkbox" data-tv-ind="sma20" class="w-4 h-4 accent-indigo-600" />
+        </label>
+        <label class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 dark:border-[#2a2e39] hover:bg-slate-50 dark:hover:bg-[#2a2e39]/60 cursor-pointer">
+          <span class="flex items-center gap-2 font-bold"><span class="w-3 h-3 rounded-full bg-emerald-500"></span>EMA 9 (متوسط أسي سريع)</span>
+          <input type="checkbox" data-tv-ind="ema9" class="w-4 h-4 accent-indigo-600" />
+        </label>
+        <label class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 dark:border-[#2a2e39] hover:bg-slate-50 dark:hover:bg-[#2a2e39]/60 cursor-pointer">
+          <span class="flex items-center gap-2 font-bold"><span class="w-3 h-3 rounded-full bg-rose-500"></span>EMA 21 (متوسط أسي متوسط)</span>
+          <input type="checkbox" data-tv-ind="ema21" class="w-4 h-4 accent-indigo-600" />
+        </label>
+        <label class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 dark:border-[#2a2e39] hover:bg-slate-50 dark:hover:bg-[#2a2e39]/60 cursor-pointer">
+          <span class="flex items-center gap-2 font-bold"><span class="w-3 h-3 rounded-full bg-cyan-500"></span>Bollinger Bands (20, 2)</span>
+          <input type="checkbox" data-tv-ind="bb" class="w-4 h-4 accent-indigo-600" />
+        </label>
+        <label class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 dark:border-[#2a2e39] hover:bg-slate-50 dark:hover:bg-[#2a2e39]/60 cursor-pointer">
+          <span class="flex items-center gap-2 font-bold"><span class="w-3 h-3 rounded-full bg-purple-500"></span>RSI (14) — لوحة منفصلة بالأسفل</span>
+          <input type="checkbox" data-tv-ind="rsi" class="w-4 h-4 accent-indigo-600" />
+        </label>
+      </div>
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-[#2a2e39]">
+        <button id="tvClearAllIndBtn" type="button" class="text-xs font-bold text-rose-500 hover:underline">إيقاف الكل</button>
+        <button id="tvDoneIndBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">تم</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TradingView Text Note Modal (no prompt()) -->
+  <div id="tvTextNoteModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white dark:bg-[#1e222d] rounded-2xl border border-slate-200 dark:border-[#2a2e39] shadow-2xl w-full max-w-sm p-4 space-y-3">
+      <h3 class="text-sm font-extrabold">إضافة ملاحظة نصية على الشارت</h3>
+      <input id="tvTextNoteInput" type="text" placeholder="مثال: منطقة اختراق محتملة أو هدف..." class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[#363a45] bg-slate-50 dark:bg-[#131722] text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      <div class="flex justify-end gap-2">
+        <button id="tvCancelTextNoteBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-[#2a2e39]">إلغاء</button>
+        <button id="tvSaveTextNoteBtn" type="button" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white">إضافة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pine Script Custom Indicator Editor Modal -->
+  <div id="tvPineModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white dark:bg-[#1e222d] rounded-2xl border border-slate-200 dark:border-[#2a2e39] shadow-2xl w-full max-w-2xl max-h-[90dvh] overflow-y-auto p-4 sm:p-5 space-y-3.5">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 class="text-sm sm:text-base font-extrabold flex items-center gap-2">
+            <i data-lucide="code-2" class="w-4 h-4 text-emerald-500"></i>
+            محرّر مؤشرات Pine Script المبسّط
+          </h3>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">يعمل محلياً داخل المتصفح ويدعم: <code class="text-[10px]">ta.sma, ta.ema, ta.wma, ta.rsi, ta.vwap, ta.highest, ta.lowest, ta.stdev, plot, hline</code> والمتغيرات <code class="text-[10px]">open, high, low, close, volume, hl2, hlc3, ohlc4</code>.</p>
+        </div>
+        <button id="closeTvPineModal" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-[#2a2e39]">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+        <span class="font-bold text-slate-500">قوالب جاهزة:</span>
+        <button type="button" data-pine-tpl="emaCross" class="px-2 py-1 rounded-md bg-slate-100 dark:bg-[#2a2e39] hover:bg-indigo-100 dark:hover:bg-indigo-900/40 font-bold">تقاطع EMA 9/21</button>
+        <button type="button" data-pine-tpl="hlcVwap" class="px-2 py-1 rounded-md bg-slate-100 dark:bg-[#2a2e39] hover:bg-indigo-100 dark:hover:bg-indigo-900/40 font-bold">متوسط HLC3 + قناة</button>
+        <button type="button" data-pine-tpl="customRsi" class="px-2 py-1 rounded-md bg-slate-100 dark:bg-[#2a2e39] hover:bg-indigo-100 dark:hover:bg-indigo-900/40 font-bold">RSI 14 مخصّص</button>
+      </div>
+
+      <div class="space-y-2">
+        <input id="tvPineNameInput" type="text" placeholder="اسم المؤشر (مثال: استراتيجية EMA الخاصة بي)" class="w-full h-9 px-3 rounded-lg border border-slate-300 dark:border-[#363a45] bg-slate-50 dark:bg-[#131722] text-xs sm:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        <textarea id="tvPineCodeInput" dir="ltr" rows="8" spellcheck="false" class="w-full p-3 rounded-xl border border-slate-300 dark:border-[#363a45] bg-[#0f131b] text-emerald-300 font-mono text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+        <div id="tvPineError" class="hidden text-xs font-bold text-rose-500 bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-800 rounded-lg px-3 py-2"></div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-[10px] text-slate-400">ملاحظة: محرّك Pine مبسّط للمتصفح (ليس مترجم TradingView الكامل على الخادم).</span>
+        <div class="flex items-center gap-2">
+          <button id="tvPineSaveBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">تشغيل وحفظ على الشارت</button>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-slate-200 dark:border-[#2a2e39] space-y-2">
+        <div class="text-xs font-extrabold text-slate-600 dark:text-slate-300">المؤشرات المحفوظة</div>
+        <div id="tvPineSavedList" class="space-y-1.5 text-xs"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chart-Only Historical OHLCV Modal (completely isolated from state.records!) -->
+  <div id="tvHistModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white dark:bg-[#1e222d] rounded-2xl border border-slate-200 dark:border-[#2a2e39] shadow-2xl w-full max-w-2xl max-h-[90dvh] overflow-y-auto p-4 sm:p-5 space-y-3.5">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 class="text-sm sm:text-base font-extrabold flex items-center gap-2">
+            <i data-lucide="history" class="w-4 h-4 text-sky-500"></i>
+            بيانات تاريخية للشارت فقط (منفصلة تماماً)
+          </h3>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+            تُحفظ هنا بشكل مستقل لتغذية الشموع والمؤشرات (SMA / EMA / RSI / Pine Script) لحركة سنة كاملة، <strong>بدون أي تأثير</strong> على صفحة سجل الجلسات أو لوحة المتابعة أو المقارنة أو Google Sheets.
+          </p>
+        </div>
+        <button id="closeTvHistModal" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-[#2a2e39]">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 mb-1">رمز السهم</label>
+          <input id="tvHistSymbolInput" type="text" autocapitalize="characters" spellcheck="false" placeholder="مثال: COMI" class="w-full h-9 px-3 rounded-lg border border-slate-300 dark:border-[#363a45] bg-slate-50 dark:bg-[#131722] text-sm font-extrabold uppercase focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 mb-1">وضع الحفظ</label>
+          <select id="tvHistModeSelect" class="w-full h-9 px-3 rounded-lg border border-slate-300 dark:border-[#363a45] bg-slate-50 dark:bg-[#131722] text-xs font-bold focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <option value="merge">دمج مع الموجود لنفس السهم (تحديث نفس التاريخ)</option>
+            <option value="replace">استبدال بيانات الشارت القديمة لهذا السهم</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label class="text-[11px] font-bold text-slate-500">الصق بيانات CSV / Excel / Investing / Yahoo (التاريخ، فتح، أعلى، أدنى، إغلاق، الكمية):</label>
+          <label class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-50 text-sky-700 dark:bg-sky-900/30 dark:text-sky-300 border border-sky-200 dark:border-sky-800 cursor-pointer">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            رفع ملف CSV
+            <input id="tvHistFileInput" type="file" accept=".csv,.txt,.tsv" class="hidden" />
+          </label>
+        </div>
+        <textarea id="tvHistPasteInput" dir="ltr" rows="8" placeholder="Date,Open,High,Low,Close,Volume&#10;2026-01-02,10.10,10.45,9.95,10.30,1250000&#10;2026-01-05,10.30,10.60,10.15,10.50,980000" class="w-full p-3 rounded-xl border border-slate-300 dark:border-[#363a45] bg-slate-50 dark:bg-[#131722] font-mono text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-sky-500"></textarea>
+        <div id="tvHistSummary" class="text-[11px] font-bold text-slate-500 dark:text-slate-400"></div>
+        <div id="tvHistError" class="hidden text-xs font-bold text-rose-500 bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-800 rounded-lg px-3 py-2"></div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-[#2a2e39]">
+        <button id="tvHistClearSymBtn" type="button" class="text-xs font-bold text-rose-500 hover:underline">مسح بيانات الشارت لهذا السهم فقط</button>
+        <div class="flex items-center gap-2">
+          <button id="tvHistCancelBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#2a2e39] text-xs font-bold">إلغاء</button>
+          <button id="tvHistImportBtn" type="button" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition">حفظ في الشارت فقط</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fibonacci Levels Settings Modal -->
+  <div id="tvFibModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white dark:bg-[#1e222d] rounded-2xl border border-slate-200 dark:border-[#2a2e39] shadow-2xl w-full max-w-md max-h-[88dvh] overflow-y-auto p-4 sm:p-5 space-y-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-sm sm:text-base font-extrabold flex items-center gap-2">
+          <i data-lucide="settings-2" class="w-4 h-4 text-indigo-500"></i>
+          إعدادات تصحيح فيبوناتشي
+        </h3>
+        <button id="closeTvFibModal" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-[#2a2e39]">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <label class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 dark:border-[#2a2e39] bg-slate-50 dark:bg-[#131722] cursor-pointer text-xs font-bold">
+        <span>إظهار لون الخلفية بين المستويات</span>
+        <input id="tvFibShowBg" type="checkbox" class="w-4 h-4 accent-indigo-600" />
+      </label>
+
+      <div id="tvFibLevelsList" class="space-y-1.5 max-h-[42vh] overflow-y-auto pr-0.5"></div>
+
+      <div class="flex items-center gap-1.5 pt-2 border-t border-slate-100 dark:border-[#2a2e39]">
+        <input id="tvFibNewRatio" type="number" step="0.001" placeholder="مستوى جديد (مثل 1.618)" class="flex-1 h-9 px-2.5 rounded-lg border border-slate-300 dark:border-[#363a45] bg-slate-50 dark:bg-[#131722] text-xs font-bold tabular-nums" dir="ltr" />
+        <input id="tvFibNewColor" type="color" value="#06b6d4" class="h-9 w-10 rounded-lg border border-slate-300 dark:border-[#363a45] bg-transparent cursor-pointer" />
+        <button id="tvFibAddLevelBtn" type="button" class="h-9 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold whitespace-nowrap">+ إضافة</button>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-[#2a2e39]">
+        <button id="tvFibResetBtn" type="button" class="text-xs font-bold text-slate-500 hover:text-indigo-600">استعادة الافتراضي</button>
+        <button id="tvFibSaveDefaultBtn" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 text-xs font-bold">اعتماد كافتراضي</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
