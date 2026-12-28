@@ -2189,6 +2189,7 @@ function jsonOut(obj) {
         saveState(true);
         setSyncUiStatus(`تم الرفع والمزامنة بنجاح (${state.records.length} سجل · ${state.sync.lastSyncedAt})`, 'ok');
         if (!silent) showToast(`تم رفع ${state.records.length} سجل إلى Google Sheets`, 'success');
+        if (typeof pushChartDataToSheets === 'function') pushChartDataToSheets(true);
         return true;
       } catch (e) {
         setSyncUiStatus('تعذر الرفع إلى Google Sheets — تأكد من الرابط وصلاحية Anyone', 'error');
@@ -2201,9 +2202,9 @@ function jsonOut(obj) {
 
     let chartSyncTimer = null;
     function scheduleChartSyncPush() {
-      if (!state.sync || !state.sync.autoSync || !(state.sync.url || '').trim()) return;
+      if (!state.sync || !state.sync.enabled || !(state.sync.url || '').trim()) return;
       clearTimeout(chartSyncTimer);
-      chartSyncTimer = setTimeout(() => { pushChartDataToSheets(true); }, 1800);
+      chartSyncTimer = setTimeout(() => { pushChartDataToSheets(true); }, 1200);
     }
 
     async function pushChartDataToSheets(silent = true) {
@@ -2225,7 +2226,11 @@ function jsonOut(obj) {
         });
         const data = await res.json();
         if (!data || !data.ok) throw new Error('Chart sync failed');
-        if (!silent) showToast('تمت مزامنة بيانات الشارت والرسومات مع Google Sheets', 'success');
+        if (data.mode !== 'chart_only') {
+          showToast('تنبيه: كود Apps Script قديم — حدّثه وأعد النشر (New version) لحفظ ورقة ChartData', 'error');
+          return false;
+        }
+        if (!silent) showToast('تمت مزامنة بيانات الشارت والرسومات مع Google Sheets (ChartData)', 'success');
         return true;
       } catch (e) {
         if (!silent) showToast('تعذر رفع بيانات الشارت إلى Google Sheets', 'error');
@@ -6205,6 +6210,7 @@ hline(30, title="تشبع بيع", color=color.green)`,
         document.getElementById('tvHistModal')?.classList.add('hidden');
         renderTradingViewTab();
         showToast(`تم حفظ ${parsed.length} جلسة في الشارت فقط للسهم ${sym} بدون المساس بسجل الجلسات`, 'success');
+        if ((state.sync.url || '').trim()) pushChartDataToSheets(false);
       });
       document.getElementById('tvHistClearSymBtn')?.addEventListener('click', () => {
         const sym = normalizeSymKey(document.getElementById('tvHistSymbolInput')?.value || '');
@@ -6214,6 +6220,7 @@ hline(30, title="تشبع بيع", color=color.green)`,
         updateTvHistSummary();
         renderTradingViewTab();
         showToast(`تم مسح البيانات التاريخية المنفصلة للسهم ${sym} فقط`, 'info');
+        if ((state.sync.url || '').trim()) pushChartDataToSheets(false);
       });
       document.getElementById('tvDataSourceSelect')?.addEventListener('change', (e) => {
         tvState.dataSource = e.target.value;
