@@ -2010,18 +2010,29 @@
   var chartData = { history: {}, drawings: {}, indicators: null, pineScripts: null };
   if (chartSheet && chartSheet.getLastRow() > 1) {
     var cRows = chartSheet.getRange(2, 1, chartSheet.getLastRow() - 1, 2).getValues();
+    var histChunks = {};
     for (var ci = 0; ci < cRows.length; ci++) {
-      var ck = String(cRows[ci][0] || '');
+      var ck = String(cRows[ci][0] || '').trim();
       var cv = String(cRows[ci][1] || '');
       if (!ck || !cv) continue;
-      try {
-        var parsed = JSON.parse(cv);
-        if (ck.indexOf('hist:') === 0) chartData.history[ck.slice(5)] = parsed;
-        else if (ck.indexOf('draw:') === 0) chartData.drawings[ck.slice(5)] = parsed;
-        else if (ck === 'ind') chartData.indicators = parsed;
-        else if (ck === 'pine') chartData.pineScripts = parsed;
-      } catch (err) {}
+      if (ck.indexOf('hist:') === 0) {
+        var hKey = ck.slice(5).split('#')[0].trim().toUpperCase();
+        var chunkIdx = ck.indexOf('#') >= 0 ? (parseInt(ck.split('#')[1], 10) || 0) : 0;
+        if (!histChunks[hKey]) histChunks[hKey] = [];
+        histChunks[hKey].push({ idx: chunkIdx, val: cv });
+      } else {
+        try {
+          var parsed = JSON.parse(cv);
+          if (ck.indexOf('draw:') === 0) chartData.drawings[ck.slice(5).trim().toUpperCase()] = parsed;
+          else if (ck === 'ind') chartData.indicators = parsed;
+          else if (ck === 'pine') chartData.pineScripts = parsed;
+        } catch (err) {}
+      }
     }
+    Object.keys(histChunks).forEach(function(sym) {
+      var parts = histChunks[sym].sort(function(a, b) { return a.idx - b.idx; }).map(function(p) { return p.val; });
+      try { chartData.history[sym] = JSON.parse(parts.join('')); } catch (err) {}
+    });
   }
 
   return jsonOut({
@@ -2039,25 +2050,92 @@ function doPost(e) {
   var body = JSON.parse(e.postData.contents || '{}');
   var ss = SpreadsheetApp.getActiveSpreadsheet();
 
-  // Isolated ChartData write — NEVER touches Sessions, Aliases, or Meta!
+  // Isolated ChartData write (non-destructive merge + safe 45k chunking) — NEVER touches Sessions, Aliases, or Meta!
   if (body.mode === 'chart_only' && body.chartData) {
     var chartSheet = ss.getSheetByName('ChartData') || ss.insertSheet('ChartData');
-    chartSheet.clear();
-    chartSheet.appendRow(['key', 'json']);
+    var existingHist = {};
+    var existingDraw = {};
+    var existingInd = null;
+    var existingPine = null;
+    if (chartSheet.getLastRow() > 1) {
+      var oldRows = chartSheet.getRange(2, 1, chartSheet.getLastRow() - 1, 2).getValues();
+      var oldHChunks = {};
+      for (var oi = 0; oi < oldRows.length; oi++) {
+        var ok = String(oldRows[oi][0] || '').trim();
+        var ov = String(oldRows[oi][1] || '');
+        if (!ok || !ov) continue;
+        if (ok.indexOf('hist:') === 0) {
+          var hk = ok.slice(5).split('#')[0].trim().toUpperCase();
+          var ci = ok.indexOf('#') >= 0 ? (parseInt(ok.split('#')[1], 10) || 0) : 0;
+          if (!oldHChunks[hk]) oldHChunks[hk] = [];
+          oldHChunks[hk].push({ idx: ci, val: ov });
+        } else {
+          try {
+            var op = JSON.parse(ov);
+            if (ok.indexOf('draw:') === 0) existingDraw[ok.slice(5).trim().toUpperCase()] = op;
+            else if (ok === 'ind') existingInd = op;
+            else if (ok === 'pine') existingPine = op;
+          } catch (err) {}
+        }
+      }
+      Object.keys(oldHChunks).forEach(function(sym) {
+        var joined = oldHChunks[sym].sort(function(a, b) { return a.idx - b.idx; }).map(function(p) { return p.val; }).join('');
+        try { existingHist[sym] = JSON.parse(joined); } catch (err) {}
+      });
+    }
+
     var cd = body.chartData;
-    var rows = [];
+    var deleteSyms = Array.isArray(cd.deleteHistorySymbols) ? cd.deleteHistorySymbols : [];
+    deleteSyms.forEach(function(s) { delete existingHist[String(s).trim().toUpperCase()]; });
+
     var hObj = cd.history || {};
     Object.keys(hObj).forEach(function(sym) {
-      if (Array.isArray(hObj[sym]) && hObj[sym].length > 0) rows.push(['hist:' + sym, JSON.stringify(hObj[sym])]);
+      var k = String(sym).trim().toUpperCase();
+      var arr = hObj[sym];
+      if (!Array.isArray(arr) || arr.length === 0) return;
+      var byTime = {};
+      (existingHist[k] || []).forEach(function(x) { if (x && x.time) byTime[x.time] = x; });
+      arr.forEach(function(x) { if (x && x.time) byTime[x.time] = x; });
+      existingHist[k] = Object.keys(byTime).sort().map(function(t) { return byTime[t]; });
     });
+
     var dObj = cd.drawings || {};
     Object.keys(dObj).forEach(function(sym) {
-      if (Array.isArray(dObj[sym]) && dObj[sym].length > 0) rows.push(['draw:' + sym, JSON.stringify(dObj[sym])]);
+      var k = String(sym).trim().toUpperCase();
+      if (Array.isArray(dObj[sym]) && dObj[sym].length > 0) existingDraw[k] = dObj[sym];
     });
-    if (cd.indicators) rows.push(['ind', JSON.stringify(cd.indicators)]);
-    if (Array.isArray(cd.pineScripts)) rows.push(['pine', JSON.stringify(cd.pineScripts)]);
+
+    var finalInd = cd.indicators || existingInd;
+    var finalPine = (Array.isArray(cd.pineScripts) && cd.pineScripts.length > 0) ? cd.pineScripts : existingPine;
+
+    var rows = [];
+    var MAX_CHUNK = 45000;
+    Object.keys(existingHist).forEach(function(sym) {
+      var jsonStr = JSON.stringify(existingHist[sym]);
+      if (jsonStr.length <= MAX_CHUNK) {
+        rows.push(['hist:' + sym, jsonStr]);
+      } else {
+        for (var pos = 0, idx = 0; pos < jsonStr.length; pos += MAX_CHUNK, idx++) {
+          rows.push(['hist:' + sym + '#' + idx, jsonStr.slice(pos, pos + MAX_CHUNK)]);
+        }
+      }
+    });
+    Object.keys(existingDraw).forEach(function(sym) {
+      rows.push(['draw:' + sym, JSON.stringify(existingDraw[sym])]);
+    });
+    if (finalInd) rows.push(['ind', JSON.stringify(finalInd)]);
+    if (Array.isArray(finalPine)) rows.push(['pine', JSON.stringify(finalPine)]);
+
+    chartSheet.clear();
+    chartSheet.appendRow(['key', 'json']);
     if (rows.length > 0) chartSheet.getRange(2, 1, rows.length, 2).setValues(rows);
-    return jsonOut({ ok: true, mode: 'chart_only', rows: rows.length, updatedAt: new Date().toISOString() });
+    return jsonOut({
+      ok: true,
+      mode: 'chart_only',
+      rows: rows.length,
+      histSymbols: Object.keys(existingHist).length,
+      updatedAt: new Date().toISOString()
+    });
   }
 
   var sessionsSheet = ss.getSheetByName('Sessions') || ss.insertSheet('Sessions');
@@ -2201,15 +2279,28 @@ function jsonOut(obj) {
     }
 
     let chartSyncTimer = null;
+    let chartHasPulledOnce = false;
+
     function scheduleChartSyncPush() {
       if (!state.sync || !state.sync.enabled || !(state.sync.url || '').trim()) return;
+      if (!chartHasPulledOnce) return; // Prevent fresh device from racing before initial pull
       clearTimeout(chartSyncTimer);
       chartSyncTimer = setTimeout(() => { pushChartDataToSheets(true); }, 1200);
     }
 
-    async function pushChartDataToSheets(silent = true) {
+    async function pushChartDataToSheets(silent = true, deleteHistorySymbols = []) {
       const url = (state.sync.url || '').trim();
       if (!url || typeof tvState === 'undefined') return false;
+      const normHistory = {};
+      for (const [k, v] of Object.entries(tvState.chartHistoryBySymbol || {})) {
+        const nk = normalizeSymKey(k);
+        if (nk && Array.isArray(v) && v.length > 0) normHistory[nk] = v;
+      }
+      const normDraw = {};
+      for (const [k, v] of Object.entries(tvState.drawingsBySymbol || {})) {
+        const nk = normalizeSymKey(k);
+        if (nk && Array.isArray(v) && v.length > 0) normDraw[nk] = v;
+      }
       try {
         const res = await fetch(url, {
           method: 'POST',
@@ -2217,23 +2308,25 @@ function jsonOut(obj) {
           body: JSON.stringify({
             mode: 'chart_only',
             chartData: {
-              history: tvState.chartHistoryBySymbol || {},
-              drawings: tvState.drawingsBySymbol || {},
+              history: normHistory,
+              drawings: normDraw,
               indicators: tvState.indicators || {},
               pineScripts: tvState.pineScripts || [],
+              deleteHistorySymbols,
             },
           }),
         });
         const data = await res.json();
         if (!data || !data.ok) throw new Error('Chart sync failed');
         if (data.mode !== 'chart_only') {
-          showToast('تنبيه: كود Apps Script قديم — حدّثه وأعد النشر (New version) لحفظ ورقة ChartData', 'error');
+          showToast('تنبيه: كود Apps Script المنشور قديم — انسخ الكود الجديد من «مزامنة Sheets» وأعد النشر (New version)', 'error');
           return false;
         }
-        if (!silent) showToast('تمت مزامنة بيانات الشارت والرسومات مع Google Sheets (ChartData)', 'success');
+        const totalSyms = Number.isFinite(data.histSymbols) ? data.histSymbols : Object.keys(normHistory).length;
+        if (!silent) showToast(`تم رفع بيانات الشارت إلى Google Sheets (${totalSyms} سهم في ChartData)`, 'success');
         return true;
       } catch (e) {
-        if (!silent) showToast('تعذر رفع بيانات الشارت إلى Google Sheets', 'error');
+        if (!silent) showToast('تعذر رفع بيانات الشارت إلى Google Sheets — تحقق من الرابط وصلاحية النشر', 'error');
         return false;
       }
     }
@@ -2291,11 +2384,15 @@ function jsonOut(obj) {
           }
         }
         // Merge isolated ChartData tab if present (never wipes local data if cloud is empty)
+        chartHasPulledOnce = true;
+        let pulledChartSyms = 0;
         if (data.chartData && typeof tvState !== 'undefined') {
           const cd = data.chartData;
           if (cd.history && typeof cd.history === 'object') {
-            for (const [sym, arr] of Object.entries(cd.history)) {
-              if (!Array.isArray(arr) || arr.length === 0) continue;
+            for (const [rawSym, arr] of Object.entries(cd.history)) {
+              const sym = normalizeSymKey(rawSym);
+              if (!sym || !Array.isArray(arr) || arr.length === 0) continue;
+              pulledChartSyms++;
               const localArr = tvState.chartHistoryBySymbol[sym] || [];
               const m = new Map();
               for (const x of arr) if (x && x.time) m.set(x.time, x);
@@ -2305,8 +2402,9 @@ function jsonOut(obj) {
             try { localStorage.setItem(TV_HIST_KEY, JSON.stringify(tvState.chartHistoryBySymbol)); } catch {}
           }
           if (cd.drawings && typeof cd.drawings === 'object') {
-            for (const [sym, arr] of Object.entries(cd.drawings)) {
-              if (!Array.isArray(arr)) continue;
+            for (const [rawSym, arr] of Object.entries(cd.drawings)) {
+              const sym = normalizeSymKey(rawSym);
+              if (!sym || !Array.isArray(arr)) continue;
               const localD = tvState.drawingsBySymbol[sym] || [];
               if (localD.length === 0 && arr.length > 0) {
                 tvState.drawingsBySymbol[sym] = arr;
@@ -2334,8 +2432,9 @@ function jsonOut(obj) {
         state.sync.lastSyncedAt = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
         saveState(true);
         renderAll();
-        setSyncUiStatus(`تم السحب والمزامنة بنجاح (${state.records.length} سجل · ${state.sync.lastSyncedAt})`, 'ok');
-        if (!silent) showToast(`تم سحب أحدث البيانات (${state.records.length} سجل)`, 'success');
+        const cNote = pulledChartSyms > 0 ? ` + ${pulledChartSyms} سهم في الشارت` : '';
+        setSyncUiStatus(`تم السحب والمزامنة بنجاح (${state.records.length} سجل${cNote} · ${state.sync.lastSyncedAt})`, 'ok');
+        if (!silent) showToast(`تم سحب أحدث البيانات (${state.records.length} سجل${cNote})`, 'success');
         return true;
       } catch (e) {
         setSyncUiStatus('تعذر السحب من Google Sheets — تحقق من الرابط أو اتصال الإنترنت', 'error');
@@ -6210,7 +6309,7 @@ hline(30, title="تشبع بيع", color=color.green)`,
         document.getElementById('tvHistModal')?.classList.add('hidden');
         renderTradingViewTab();
         showToast(`تم حفظ ${parsed.length} جلسة في الشارت فقط للسهم ${sym} بدون المساس بسجل الجلسات`, 'success');
-        if ((state.sync.url || '').trim()) pushChartDataToSheets(false);
+        if ((state.sync.url || '').trim()) pushChartDataToSheets(false, []);
       });
       document.getElementById('tvHistClearSymBtn')?.addEventListener('click', () => {
         const sym = normalizeSymKey(document.getElementById('tvHistSymbolInput')?.value || '');
@@ -6220,7 +6319,7 @@ hline(30, title="تشبع بيع", color=color.green)`,
         updateTvHistSummary();
         renderTradingViewTab();
         showToast(`تم مسح البيانات التاريخية المنفصلة للسهم ${sym} فقط`, 'info');
-        if ((state.sync.url || '').trim()) pushChartDataToSheets(false);
+        if ((state.sync.url || '').trim()) pushChartDataToSheets(false, [sym]);
       });
       document.getElementById('tvDataSourceSelect')?.addEventListener('change', (e) => {
         tvState.dataSource = e.target.value;
