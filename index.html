@@ -1920,7 +1920,16 @@
       state.isDemo = false;
     }
 
+    let _enrichedCache = null;
+    let _enrichedCacheRef = null;
+    let _enrichedCacheLen = -1;
+    let _enrichedCacheCur = '';
+    function invalidateEnrichedCache() {
+      _enrichedCache = null;
+    }
+
     function saveState(skipAutoSyncPush = false) {
+      invalidateEnrichedCache();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           records: state.records,
@@ -2711,6 +2720,14 @@ function jsonOut(obj) {
     }
 
     function getEnrichedRecords() {
+      if (
+        _enrichedCache &&
+        _enrichedCacheRef === state.records &&
+        _enrichedCacheLen === state.records.length &&
+        _enrichedCacheCur === state.currency
+      ) {
+        return _enrichedCache;
+      }
       const historyBySymbol = {};
       const streakBySymbol = {};
       const metricsHistBySymbol = {};
@@ -2949,6 +2966,10 @@ function jsonOut(obj) {
         mHist.push({ date: r.date, flowSignal, clv, closeVsVwapPct, rangePct });
         metricsHistBySymbol[key] = mHist;
       }
+      _enrichedCache = enriched;
+      _enrichedCacheRef = state.records;
+      _enrichedCacheLen = state.records.length;
+      _enrichedCacheCur = state.currency;
       return enriched;
     }
 
@@ -2970,9 +2991,12 @@ function jsonOut(obj) {
       document.getElementById('emptyStateBanner').classList.toggle('hidden', state.records.length > 0);
       document.getElementById('currencySelect').value = state.currency;
       populateFilterSelects();
-      renderDashboard();
-      renderSessionsTable();
-      renderCompareTab();
+      const activeTab = document.querySelector('.nav-tab.active')?.getAttribute('data-tab') || 'dashboard';
+      if (activeTab === 'dashboard') renderDashboard();
+      else if (activeTab === 'sessions') renderSessionsTable();
+      else if (activeTab === 'compare') renderCompareTab();
+      else if (activeTab === 'charts') renderTradingViewTab();
+      else if (activeTab === 'guide') renderSignalsGuide();
       if (window.lucide) lucide.createIcons();
     }
 
@@ -3442,8 +3466,11 @@ function jsonOut(obj) {
         return (na - nb) * dir;
       });
 
+      const isMobileView = window.innerWidth < 640;
       const tbody = document.getElementById('sessionsTableBody');
-      if (rows.length === 0) {
+      if (isMobileView) {
+        if (tbody) tbody.innerHTML = '';
+      } else if (rows.length === 0) {
         tbody.innerHTML = `<tr><td colspan="10" class="py-10 text-center text-slate-500">لا توجد سجلات مطابقة. جرّب تغيير البحث أو إزالة الفلاتر.</td></tr>`;
       } else {
         tbody.innerHTML = rows.map(r => {
@@ -3554,7 +3581,9 @@ function jsonOut(obj) {
       if (mSortDirLbl) mSortDirLbl.textContent = state.sortDir === 'asc' ? 'تصاعدي ↑' : 'تنازلي ↓';
       const mobileList = document.getElementById('sessionsMobileList');
       if (mobileList) {
-        if (rows.length === 0) {
+        if (!isMobileView) {
+          mobileList.innerHTML = '';
+        } else if (rows.length === 0) {
           mobileList.innerHTML = `<div class="py-8 text-center text-xs text-slate-500 rounded-xl border border-dashed border-slate-300 dark:border-slate-700">لا توجد سجلات مطابقة. جرّب تغيير البحث أو إزالة الفلاتر.</div>`;
         } else {
           mobileList.innerHTML = rows.map(r => {
@@ -5566,7 +5595,12 @@ hline(30, title="تشبع بيع", color=color.green)`,
         updateTvLegend(tvState.pointsByTime[tStr] || tvState.latestPoint);
       });
 
-      chart.timeScale().subscribeVisibleLogicalRangeChange(() => renderTvDrawings());
+      let _tvDrawRaf = 0;
+      const scheduleTvDrawings = () => {
+        if (_tvDrawRaf) return;
+        _tvDrawRaf = requestAnimationFrame(() => { _tvDrawRaf = 0; renderTvDrawings(); });
+      };
+      chart.timeScale().subscribeVisibleLogicalRangeChange(scheduleTvDrawings);
 
       tvState.chart = chart;
       tvState.mainSeries = mainSeries;
@@ -5758,6 +5792,7 @@ hline(30, title="تشبع بيع", color=color.green)`,
       const btn = document.querySelector(`.nav-tab[data-tab="${tabName}"]`);
       if (btn) btn.classList.add('active');
       if (tabName === 'dashboard') renderDashboard();
+      if (tabName === 'sessions') renderSessionsTable();
       if (tabName === 'compare') renderCompareTab();
       if (tabName === 'guide') renderSignalsGuide();
       if (tabName === 'charts') setTimeout(renderTradingViewTab, 20);
@@ -6482,7 +6517,11 @@ hline(30, title="تشبع بيع", color=color.green)`,
       });
 
       // Sessions table search / filter / sort
-      document.getElementById('tableSearch').addEventListener('input', renderSessionsTable);
+      let _tableSearchTimer = null;
+      document.getElementById('tableSearch').addEventListener('input', () => {
+        clearTimeout(_tableSearchTimer);
+        _tableSearchTimer = setTimeout(renderSessionsTable, 140);
+      });
       document.getElementById('tableDateFilter').addEventListener('change', renderSessionsTable);
       document.querySelectorAll('th[data-sort]').forEach(th => {
         th.addEventListener('click', () => {
