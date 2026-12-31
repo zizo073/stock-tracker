@@ -464,6 +464,12 @@
               <button type="button" data-trend-overlay="reg" class="trend-overlay-btn inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-amber-400/50 bg-amber-500/10 text-amber-600 dark:text-amber-300">
                 <span class="w-2.5 h-0 border-t-2 border-dashed border-amber-400"></span>خط الاتجاه
               </button>
+              <button type="button" data-trend-overlay="channel" class="trend-overlay-btn inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-sky-400/50 bg-sky-500/10 text-sky-600 dark:text-sky-300">
+                <span class="w-2.5 h-2 rounded-sm bg-sky-400/30 border border-sky-400/60"></span>القناة (±1σ)
+              </button>
+              <button type="button" data-trend-overlay="anom" class="trend-overlay-btn inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-violet-400/50 bg-violet-500/10 text-violet-600 dark:text-violet-300">
+                <span class="w-2 h-2 rotate-45 bg-violet-400 inline-block"></span><span id="trendAnomToggleLabel">شاذة</span>
+              </button>
             </div>
           </div>
         </div>
@@ -1798,6 +1804,8 @@
       trendShowMa: true,
       trendShowAvg: true,
       trendShowReg: true,
+      trendShowChannel: true,
+      trendShowAnom: true,
       extractedTables: [],
       pasteExtractedTables: [],
       lastPastedHtml: '',
@@ -3279,6 +3287,45 @@ function jsonOut(obj) {
       }
       const regLine = values.map((_, i) => intercept + slope * i);
       const strengthPct = Math.round(r2 * 100);
+      const valStd = n >= 2 ? Math.sqrt(values.reduce((acc, v) => acc + (v - avg) ** 2, 0) / n) : 0;
+      const residStd = n >= 3 ? Math.sqrt(values.reduce((acc, v, i) => acc + (v - regLine[i]) ** 2, 0) / n) : 0;
+      const channelUpper = regLine.map(y => y + residStd);
+      const channelLower = regLine.map(y => Math.max(0, y - residStd));
+
+      // Detect anomalous sessions (outside ±1.5σ vs mean or ±1.6σ vs regression channel)
+      const anomalies = values.map((v, i) => {
+        if (n < 4) return null;
+        const zMean = valStd > 0 ? (v - avg) / valStd : 0;
+        const zResid = residStd > 0 ? (v - regLine[i]) / residStd : 0;
+        const bestZ = Math.abs(zResid) > Math.abs(zMean) ? zResid : zMean;
+        if (zMean >= 1.5 || zResid >= 1.6) {
+          return { type: 'high', z: bestZ, value: v, label: 'انفجار سيولة / شذوذ علوي' };
+        }
+        if (zMean <= -1.5 || zResid <= -1.6) {
+          return { type: 'low', z: bestZ, value: v, label: 'جفاف سيولة / شذوذ سفلي' };
+        }
+        return null;
+      });
+      const anomCount = anomalies.filter(Boolean).length;
+      const anomLbl = document.getElementById('trendAnomToggleLabel');
+      if (anomLbl) anomLbl.textContent = anomCount > 0 ? `شاذة (${anomCount})` : 'شاذة';
+
+      // Latest position relative to regression channel
+      let channelPosText = '';
+      let channelPosCls = 'text-slate-500 dark:text-slate-400';
+      if (n >= 3 && residStd > 0) {
+        const lastY = values[n - 1];
+        if (lastY > channelUpper[n - 1]) {
+          channelPosText = 'أعلى القناة';
+          channelPosCls = 'text-violet-600 dark:text-violet-300';
+        } else if (lastY < channelLower[n - 1]) {
+          channelPosText = 'أسفل القناة';
+          channelPosCls = 'text-amber-600 dark:text-amber-300';
+        } else {
+          channelPosText = 'داخل القناة';
+          channelPosCls = 'text-sky-600 dark:text-sky-300';
+        }
+      }
 
       // Classify trend strength
       let trendLabel = 'عرضي / متذبذب';
@@ -3333,7 +3380,7 @@ function jsonOut(obj) {
             <div class="text-[10px] text-slate-500 dark:text-slate-400 font-semibold">انحدار الاتجاه (R²)</div>
             <div class="flex items-baseline justify-between gap-1 mt-0.5">
               <span dir="ltr" class="font-extrabold text-xs ${moveCls}">${totalPctMove >= 0 ? '+' : ''}${totalPctMove.toFixed(1)}%</span>
-              <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400">ثبات ${strengthPct}%</span>
+              <span class="text-[10px] font-bold ${channelPosText ? channelPosCls : 'text-slate-500 dark:text-slate-400'}">${channelPosText || `ثبات ${strengthPct}%`}</span>
             </div>
           </div>
           <div class="rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/60 px-2.5 py-1.5">
@@ -3369,8 +3416,8 @@ function jsonOut(obj) {
       const pointBorder = values.map((_, i) => (i === maxIdx || i === minIdx || i === n - 1) ? '#f59e0b' : 'transparent');
       const pointBorderW = values.map((_, i) => (i === maxIdx || i === minIdx || i === n - 1) ? 2 : 0);
 
-      const minVal = Math.min(...values);
-      const maxVal = Math.max(...values);
+      const minVal = (state.trendShowChannel && n >= 3 && residStd > 0) ? Math.min(...values, ...channelLower) : Math.min(...values);
+      const maxVal = (state.trendShowChannel && n >= 3 && residStd > 0) ? Math.max(...values, ...channelUpper) : Math.max(...values);
       const pad = Math.max((maxVal - minVal) * 0.14, maxVal * 0.06, 1);
 
       const datasets = [
@@ -3462,6 +3509,51 @@ function jsonOut(obj) {
         });
       }
 
+      if (state.trendShowChannel && n >= 3 && residStd > 0) {
+        datasets.push({
+          type: 'line',
+          label: 'حد القناة السفلي (-1σ)',
+          data: channelLower,
+          borderColor: 'rgba(56,189,248,0.45)',
+          borderWidth: 1.1,
+          borderDash: [3, 4],
+          pointRadius: 0,
+          pointHoverRadius: 0,
+          fill: false,
+          order: 5,
+        });
+        datasets.push({
+          type: 'line',
+          label: 'حد القناة العلوي (+1σ)',
+          data: channelUpper,
+          borderColor: 'rgba(56,189,248,0.45)',
+          borderWidth: 1.1,
+          borderDash: [3, 4],
+          backgroundColor: 'rgba(56,189,248,0.08)',
+          pointRadius: 0,
+          pointHoverRadius: 0,
+          fill: '-1',
+          order: 5,
+        });
+      }
+
+      if (state.trendShowAnom && anomCount > 0) {
+        datasets.push({
+          type: 'line',
+          label: 'جلسة شاذة',
+          data: anomalies.map(a => a ? a.value : null),
+          showLine: false,
+          spanGaps: false,
+          pointStyle: 'rectRot',
+          pointRadius: anomalies.map(a => a ? 7 : 0),
+          pointHoverRadius: 9,
+          pointBackgroundColor: anomalies.map(a => !a ? 'transparent' : (a.type === 'high' ? '#a855f7' : '#f97316')),
+          pointBorderColor: '#ffffff',
+          pointBorderWidth: 1.8,
+          order: 0,
+        });
+      }
+
       charts.trend = new Chart(ctx, {
         type: 'line',
         data: { labels: dates, datasets },
@@ -3482,8 +3574,13 @@ function jsonOut(obj) {
               callbacks: {
                 title: (items) => {
                   const idx = items[0].dataIndex;
-                  const tag = idx === maxIdx ? ' · الذروة ▲' : (idx === minIdx ? ' · القاع ▼' : (idx === n - 1 ? ' · آخر جلسة' : ''));
-                  return `${dates[idx]}${tag}`;
+                  const a = anomalies[idx];
+                  const tags = [];
+                  if (idx === maxIdx) tags.push('الذروة ▲');
+                  else if (idx === minIdx) tags.push('القاع ▼');
+                  if (idx === n - 1) tags.push('آخر جلسة');
+                  if (a) tags.push(a.type === 'high' ? 'شذوذ علوي ◆' : 'شذوذ سفلي ◆');
+                  return `${dates[idx]}${tags.length ? ' · ' + tags.join(' · ') : ''}`;
                 },
                 label: (c) => {
                   if (c.dataset.type === 'bar') return null;
@@ -3500,6 +3597,10 @@ function jsonOut(obj) {
                       lines.push(`عن المتوسط: ${a >= 0 ? '+' : ''}${a.toFixed(1)}%`);
                     }
                     return lines;
+                  }
+                  if (c.dataset.label === 'جلسة شاذة') {
+                    const a = anomalies[c.dataIndex];
+                    return a ? `⚡ ${a.label} (Z = ${a.z >= 0 ? '+' : ''}${a.z.toFixed(2)})` : null;
                   }
                   return `${c.dataset.label}: ${fmtExact(c.raw)}`;
                 },
@@ -6850,7 +6951,7 @@ hline(30, title="تشبع بيع", color=color.green)`,
       document.querySelectorAll('.trend-overlay-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const key = btn.getAttribute('data-trend-overlay');
-          const map = { ma: 'trendShowMa', avg: 'trendShowAvg', reg: 'trendShowReg' };
+          const map = { ma: 'trendShowMa', avg: 'trendShowAvg', reg: 'trendShowReg', channel: 'trendShowChannel', anom: 'trendShowAnom' };
           const prop = map[key];
           if (!prop) return;
           state[prop] = !state[prop];
