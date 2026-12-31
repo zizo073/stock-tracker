@@ -419,20 +419,52 @@
           </div>
         </div>
 
-        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <div>
-              <h2 class="text-sm font-extrabold">الاتجاه اليومي للجلسات</h2>
-              <p class="text-[11px] text-slate-500 dark:text-slate-400">تطور القيمة النقدية وعدد العمليات يومياً</p>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-sm font-extrabold">الاتجاه اليومي للجلسات</h2>
+                <span id="trendStrengthBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">—</span>
+              </div>
+              <p id="trendSubtitle" class="text-[11px] text-slate-500 dark:text-slate-400">تطور السيولة اليومية مع خط الاتجاه العام ومتوسط 5 جلسات</p>
             </div>
-            <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-[11px] font-bold">
-              <button data-trend-metric="value" class="trend-metric-btn px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm">القيمة</button>
-              <button data-trend-metric="volume" class="trend-metric-btn px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300">الكمية</button>
-              <button data-trend-metric="trades" class="trend-metric-btn px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300">العمليات</button>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-[10px] font-bold">
+                <button type="button" data-trend-range="14" class="trend-range-btn px-2 py-1 rounded-md text-slate-600 dark:text-slate-300">14ج</button>
+                <button type="button" data-trend-range="30" class="trend-range-btn px-2 py-1 rounded-md text-slate-600 dark:text-slate-300">30ج</button>
+                <button type="button" data-trend-range="all" class="trend-range-btn px-2 py-1 rounded-md bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm">الكل</button>
+              </div>
+              <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-[11px] font-bold">
+                <button type="button" data-trend-metric="value" class="trend-metric-btn px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm">القيمة</button>
+                <button type="button" data-trend-metric="volume" class="trend-metric-btn px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300">الكمية</button>
+                <button type="button" data-trend-metric="trades" class="trend-metric-btn px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300">العمليات</button>
+              </div>
             </div>
           </div>
-          <div class="relative h-60 sm:h-72">
+
+          <div id="trendSummaryStrip" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]"></div>
+
+          <div class="relative h-64 sm:h-72">
             <canvas id="trendChart"></canvas>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-[10px]">
+            <div class="flex flex-wrap items-center gap-3 text-slate-500 dark:text-slate-400">
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-0.5 rounded bg-emerald-500"></span>صعود</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-0.5 rounded bg-rose-500"></span>هبوط</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full ring-2 ring-amber-400 bg-white dark:bg-slate-900"></span>ذروة / قاع</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 font-bold">
+              <button type="button" data-trend-overlay="ma" class="trend-overlay-btn inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-indigo-400/50 bg-indigo-500/10 text-indigo-600 dark:text-indigo-300">
+                <span class="w-2.5 h-0.5 rounded bg-indigo-400"></span>MA5
+              </button>
+              <button type="button" data-trend-overlay="avg" class="trend-overlay-btn inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-slate-400/50 bg-slate-500/10 text-slate-600 dark:text-slate-300">
+                <span class="w-2.5 h-0 border-t-2 border-dashed border-slate-400"></span>المتوسط
+              </button>
+              <button type="button" data-trend-overlay="reg" class="trend-overlay-btn inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-amber-400/50 bg-amber-500/10 text-amber-600 dark:text-amber-300">
+                <span class="w-2.5 h-0 border-t-2 border-dashed border-amber-400"></span>خط الاتجاه
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -1762,6 +1794,10 @@
       sortDir: 'desc',
       topMetric: 'value',
       trendMetric: 'value',
+      trendRange: 'all',
+      trendShowMa: true,
+      trendShowAvg: true,
+      trendShowReg: true,
       extractedTables: [],
       pasteExtractedTables: [],
       lastPastedHtml: '',
@@ -3151,15 +3187,19 @@ function jsonOut(obj) {
     function renderTrendChart() {
       const stock = document.getElementById('dashStockFilter').value;
       const metric = state.trendMetric;
+      const range = state.trendRange || 'all';
       const metricLabels = {
         value: `القيمة النقدية (${state.currency})`,
         volume: 'كمية الأسهم',
         trades: 'عدد العمليات',
       };
-      const metricColors = {
-        value: '#10b981',
-        volume: '#4f46e5',
-        trades: '#f59e0b',
+      const fmtVal = (v) => metric === 'value' ? formatMoney(v, true) : formatCompact(v);
+      const fmtExact = (v) => metric === 'value' ? `${formatNum(v)} ${state.currency}` : formatNum(v);
+      const shortDate = (d) => {
+        const s = String(d || '');
+        const m = s.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+        if (m) return `${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+        return s.length > 8 ? s.slice(-5) : s;
       };
 
       const byDate = {};
@@ -3167,42 +3207,321 @@ function jsonOut(obj) {
         if (stock !== 'ALL' && r.symbol !== stock) continue;
         byDate[r.date] = (byDate[r.date] || 0) + r[metric];
       }
-      const dates = Object.keys(byDate).sort((a, b) => parseLooseDateMs(a) - parseLooseDateMs(b));
-      const { text, grid } = getChartColors();
-      const ctx = document.getElementById('trendChart').getContext('2d');
+      let dates = Object.keys(byDate).sort((a, b) => parseLooseDateMs(a) - parseLooseDateMs(b));
+      if (range !== 'all') {
+        const lim = parseInt(range, 10);
+        if (Number.isFinite(lim) && dates.length > lim) dates = dates.slice(-lim);
+      }
+      const values = dates.map(d => byDate[d]);
+      const n = values.length;
+
+      const badge = document.getElementById('trendStrengthBadge');
+      const strip = document.getElementById('trendSummaryStrip');
+      const sub = document.getElementById('trendSubtitle');
+      if (sub) {
+        const scopeLabel = stock === 'ALL' ? 'إجمالي السوق' : stock;
+        sub.textContent = `${scopeLabel} · ${n} ${n === 1 ? 'جلسة' : (n <= 10 ? 'جلسات' : 'جلسة')} · ${metricLabels[metric]}`;
+      }
+
+      const canvas = document.getElementById('trendChart');
+      const ctx = canvas.getContext('2d');
       if (charts.trend) charts.trend.destroy();
+
+      if (n === 0) {
+        if (badge) { badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-500'; badge.textContent = 'لا توجد بيانات'; }
+        if (strip) strip.innerHTML = '';
+        return;
+      }
+
+      // Summary stats
+      const sum = values.reduce((a, b) => a + b, 0);
+      const avg = sum / n;
+      const last = values[n - 1];
+      const prev = n >= 2 ? values[n - 2] : last;
+      const dodPct = prev > 0 ? ((last - prev) / prev) * 100 : 0;
+      const vsAvgPct = avg > 0 ? ((last - avg) / avg) * 100 : 0;
+      let maxIdx = 0, minIdx = 0;
+      for (let i = 1; i < n; i++) {
+        if (values[i] > values[maxIdx]) maxIdx = i;
+        if (values[i] < values[minIdx]) minIdx = i;
+      }
+
+      // 5-session moving average
+      const maWin = Math.min(5, Math.max(2, n));
+      const ma5 = values.map((_, i) => {
+        if (i + 1 < maWin) return null;
+        let s = 0;
+        for (let j = i - maWin + 1; j <= i; j++) s += values[j];
+        return s / maWin;
+      });
+
+      // Linear regression (trend slope & R² strength)
+      let slope = 0, intercept = avg, r2 = 0, totalPctMove = 0;
+      if (n >= 2) {
+        const meanX = (n - 1) / 2;
+        let sxx = 0, sxy = 0, sst = 0, sse = 0;
+        for (let i = 0; i < n; i++) {
+          const dx = i - meanX;
+          sxx += dx * dx;
+          sxy += dx * (values[i] - avg);
+          sst += (values[i] - avg) ** 2;
+        }
+        slope = sxx > 0 ? sxy / sxx : 0;
+        intercept = avg - slope * meanX;
+        for (let i = 0; i < n; i++) {
+          const yhat = intercept + slope * i;
+          sse += (values[i] - yhat) ** 2;
+        }
+        r2 = sst > 0 ? Math.max(0, Math.min(1, 1 - sse / sst)) : 0;
+        const regStart = intercept;
+        const regEnd = intercept + slope * (n - 1);
+        totalPctMove = regStart > 0 ? ((regEnd - regStart) / regStart) * 100 : 0;
+      }
+      const regLine = values.map((_, i) => intercept + slope * i);
+      const strengthPct = Math.round(r2 * 100);
+
+      // Classify trend strength
+      let trendLabel = 'عرضي / متذبذب';
+      let trendArrow = '↔';
+      let badgeCls = 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700';
+      if (n >= 3 && Math.abs(totalPctMove) >= 5) {
+        const isUp = slope > 0;
+        const isStrong = r2 >= 0.45 && Math.abs(totalPctMove) >= 15;
+        const isModerate = r2 >= 0.2 || Math.abs(totalPctMove) >= 10;
+        if (isUp) {
+          trendArrow = '↗';
+          trendLabel = isStrong ? `صاعد قوي (${strengthPct}%)` : (isModerate ? `صاعد متوسط (${strengthPct}%)` : `ميل صاعد خفيف (${strengthPct}%)`);
+          badgeCls = isStrong
+            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
+            : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20';
+        } else {
+          trendArrow = '↘';
+          trendLabel = isStrong ? `هابط قوي (${strengthPct}%)` : (isModerate ? `هابط متوسط (${strengthPct}%)` : `ميل هابط خفيف (${strengthPct}%)`);
+          badgeCls = isStrong
+            ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30'
+            : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20';
+        }
+      } else if (n >= 2) {
+        trendLabel = `عرضي / متذبذب (${strengthPct}%)`;
+      }
+      if (badge) {
+        badge.className = `inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold ${badgeCls}`;
+        badge.textContent = `${trendArrow} ${trendLabel}`;
+      }
+
+      // Summary KPI strip
+      if (strip) {
+        const dodCls = dodPct > 0 ? 'text-emerald-600 dark:text-emerald-400' : (dodPct < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500');
+        const vsCls = vsAvgPct > 0 ? 'text-emerald-600 dark:text-emerald-400' : (vsAvgPct < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500');
+        const moveCls = totalPctMove > 0 ? 'text-emerald-600 dark:text-emerald-400' : (totalPctMove < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500');
+        strip.innerHTML = `
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/60 px-2.5 py-1.5">
+            <div class="text-[10px] text-slate-500 dark:text-slate-400 font-semibold">آخر جلسة (${shortDate(dates[n - 1])})</div>
+            <div class="flex items-baseline justify-between gap-1 mt-0.5">
+              <span class="font-extrabold text-xs">${fmtVal(last)}</span>
+              <span dir="ltr" class="text-[10px] font-bold ${dodCls}">${dodPct >= 0 ? '+' : ''}${dodPct.toFixed(1)}%</span>
+            </div>
+          </div>
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/60 px-2.5 py-1.5">
+            <div class="text-[10px] text-slate-500 dark:text-slate-400 font-semibold">متوسط الفترة</div>
+            <div class="flex items-baseline justify-between gap-1 mt-0.5">
+              <span class="font-extrabold text-xs">${fmtVal(avg)}</span>
+              <span dir="ltr" class="text-[10px] font-bold ${vsCls}">${vsAvgPct >= 0 ? '+' : ''}${vsAvgPct.toFixed(1)}%</span>
+            </div>
+          </div>
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/60 px-2.5 py-1.5">
+            <div class="text-[10px] text-slate-500 dark:text-slate-400 font-semibold">انحدار الاتجاه (R²)</div>
+            <div class="flex items-baseline justify-between gap-1 mt-0.5">
+              <span dir="ltr" class="font-extrabold text-xs ${moveCls}">${totalPctMove >= 0 ? '+' : ''}${totalPctMove.toFixed(1)}%</span>
+              <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400">ثبات ${strengthPct}%</span>
+            </div>
+          </div>
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/60 px-2.5 py-1.5">
+            <div class="text-[10px] text-slate-500 dark:text-slate-400 font-semibold">الذروة / القاع</div>
+            <div class="flex items-baseline justify-between gap-1 mt-0.5 text-[10px] font-extrabold">
+              <span class="text-emerald-600 dark:text-emerald-400">▲ ${fmtVal(values[maxIdx])}</span>
+              <span class="text-rose-600 dark:text-rose-400">▼ ${fmtVal(values[minIdx])}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      const { text, grid } = getChartColors();
+      const upHex = '#10b981';
+      const downHex = '#f43f5e';
+      const neutralHex = '#6366f1';
+      const barColors = values.map((v, i) => {
+        if (i === 0) return neutralHex + '22';
+        return v >= values[i - 1] ? 'rgba(16,185,129,0.20)' : 'rgba(244,63,94,0.20)';
+      });
+      const barBorders = values.map((v, i) => {
+        if (i === 0) return neutralHex + '55';
+        return v >= values[i - 1] ? 'rgba(16,185,129,0.45)' : 'rgba(244,63,94,0.45)';
+      });
+
+      const pointRadii = values.map((_, i) => (i === maxIdx || i === minIdx || i === n - 1) ? 5.5 : 2.5);
+      const pointBg = values.map((v, i) => {
+        if (i === maxIdx) return upHex;
+        if (i === minIdx) return downHex;
+        if (i === n - 1) return '#38bdf8';
+        return i === 0 ? neutralHex : (v >= values[i - 1] ? upHex : downHex);
+      });
+      const pointBorder = values.map((_, i) => (i === maxIdx || i === minIdx || i === n - 1) ? '#f59e0b' : 'transparent');
+      const pointBorderW = values.map((_, i) => (i === maxIdx || i === minIdx || i === n - 1) ? 2 : 0);
+
+      const minVal = Math.min(...values);
+      const maxVal = Math.max(...values);
+      const pad = Math.max((maxVal - minVal) * 0.14, maxVal * 0.06, 1);
+
+      const datasets = [
+        {
+          type: 'bar',
+          label: 'حجم الجلسة',
+          data: values,
+          backgroundColor: barColors,
+          borderColor: barBorders,
+          borderWidth: { top: 1.5, left: 0, right: 0, bottom: 0 },
+          borderRadius: { topLeft: 4, topRight: 4 },
+          barPercentage: 0.56,
+          categoryPercentage: 0.82,
+          order: 4,
+        },
+        {
+          type: 'line',
+          label: metricLabels[metric],
+          data: values,
+          borderWidth: 2.6,
+          fill: false,
+          tension: 0.28,
+          order: 1,
+          borderColor: (ctxArg) => {
+            const p0 = ctxArg.p0?.parsed?.y;
+            const p1 = ctxArg.p1?.parsed?.y;
+            if (p0 == null || p1 == null) return upHex;
+            return p1 >= p0 ? upHex : downHex;
+          },
+          segment: {
+            borderColor: (ctxArg) => {
+              const p0 = ctxArg.p0?.parsed?.y;
+              const p1 = ctxArg.p1?.parsed?.y;
+              if (p0 == null || p1 == null) return upHex;
+              return p1 >= p0 ? upHex : downHex;
+            }
+          },
+          pointRadius: pointRadii,
+          pointHoverRadius: 7,
+          pointBackgroundColor: pointBg,
+          pointBorderColor: pointBorder,
+          pointBorderWidth: pointBorderW,
+        }
+      ];
+
+      if (state.trendShowMa && n >= 2) {
+        datasets.push({
+          type: 'line',
+          label: `متوسط ${maWin} جلسات (MA${maWin})`,
+          data: ma5,
+          borderColor: '#818cf8',
+          borderWidth: 1.8,
+          tension: 0.35,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          fill: false,
+          spanGaps: true,
+          order: 2,
+        });
+      }
+
+      if (state.trendShowAvg) {
+        datasets.push({
+          type: 'line',
+          label: 'متوسط الفترة',
+          data: values.map(() => avg),
+          borderColor: 'rgba(148,163,184,0.75)',
+          borderWidth: 1.3,
+          borderDash: [5, 5],
+          pointRadius: 0,
+          pointHoverRadius: 0,
+          fill: false,
+          order: 3,
+        });
+      }
+
+      if (state.trendShowReg && n >= 2) {
+        datasets.push({
+          type: 'line',
+          label: 'خط الاتجاه العام',
+          data: regLine,
+          borderColor: slope >= 0 ? 'rgba(245,158,11,0.9)' : 'rgba(244,63,94,0.85)',
+          borderWidth: 1.7,
+          borderDash: [6, 4],
+          pointRadius: 0,
+          pointHoverRadius: 0,
+          fill: false,
+          order: 2,
+        });
+      }
 
       charts.trend = new Chart(ctx, {
         type: 'line',
-        data: {
-          labels: dates,
-          datasets: [{
-            label: metricLabels[metric],
-            data: dates.map(d => byDate[d]),
-            borderColor: metricColors[metric],
-            backgroundColor: metricColors[metric] + '22',
-            borderWidth: 2.5,
-            fill: true,
-            tension: 0.32,
-            pointRadius: 4,
-            pointHoverRadius: 6,
-          }]
-        },
+        data: { labels: dates, datasets },
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          animation: { duration: 180 },
+          interaction: { mode: 'index', intersect: false },
           plugins: {
             legend: { display: false },
             tooltip: {
+              backgroundColor: 'rgba(15,23,42,0.94)',
+              borderColor: 'rgba(148,163,184,0.25)',
+              borderWidth: 1,
+              titleFont: { family: 'Cairo', weight: 'bold', size: 12 },
+              bodyFont: { family: 'Cairo', size: 11 },
+              padding: 10,
               callbacks: {
-                label: (c) => `${metricLabels[metric]}: ${formatNum(c.raw)}`,
+                title: (items) => {
+                  const idx = items[0].dataIndex;
+                  const tag = idx === maxIdx ? ' · الذروة ▲' : (idx === minIdx ? ' · القاع ▼' : (idx === n - 1 ? ' · آخر جلسة' : ''));
+                  return `${dates[idx]}${tag}`;
+                },
+                label: (c) => {
+                  if (c.dataset.type === 'bar') return null;
+                  if (c.raw == null) return null;
+                  if (c.datasetIndex === 1) {
+                    const i = c.dataIndex;
+                    const lines = [`${metricLabels[metric]}: ${fmtExact(c.raw)}`];
+                    if (i > 0 && values[i - 1] > 0) {
+                      const d = ((values[i] - values[i - 1]) / values[i - 1]) * 100;
+                      lines.push(`عن السابقة: ${d >= 0 ? '+' : ''}${d.toFixed(1)}%`);
+                    }
+                    if (avg > 0) {
+                      const a = ((values[i] - avg) / avg) * 100;
+                      lines.push(`عن المتوسط: ${a >= 0 ? '+' : ''}${a.toFixed(1)}%`);
+                    }
+                    return lines;
+                  }
+                  return `${c.dataset.label}: ${fmtExact(c.raw)}`;
+                },
               }
             }
           },
           scales: {
-            x: { ticks: { color: text, font: { family: 'Cairo', size: 11 } }, grid: { display: false } },
+            x: {
+              ticks: {
+                color: text,
+                font: { family: 'Cairo', size: 10.5 },
+                maxRotation: 0,
+                autoSkip: true,
+                maxTicksLimit: 9,
+                callback: function(val) { return shortDate(this.getLabelForValue(val)); }
+              },
+              grid: { display: false }
+            },
             y: {
-              ticks: { color: text, callback: (v) => formatCompact(v), font: { family: 'Cairo' } },
+              suggestedMin: Math.max(0, minVal - pad),
+              suggestedMax: maxVal + pad * 0.65,
+              ticks: { color: text, callback: (v) => formatCompact(v), font: { family: 'Cairo', size: 10.5 } },
               grid: { color: grid }
             }
           }
@@ -6512,6 +6831,30 @@ hline(30, title="تشبع بيع", color=color.green)`,
               ? 'trend-metric-btn px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm'
               : 'trend-metric-btn px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300';
           });
+          renderTrendChart();
+        });
+      });
+
+      document.querySelectorAll('.trend-range-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.trendRange = btn.getAttribute('data-trend-range');
+          document.querySelectorAll('.trend-range-btn').forEach(b => {
+            b.className = b === btn
+              ? 'trend-range-btn px-2 py-1 rounded-md bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm'
+              : 'trend-range-btn px-2 py-1 rounded-md text-slate-600 dark:text-slate-300';
+          });
+          renderTrendChart();
+        });
+      });
+
+      document.querySelectorAll('.trend-overlay-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.getAttribute('data-trend-overlay');
+          const map = { ma: 'trendShowMa', avg: 'trendShowAvg', reg: 'trendShowReg' };
+          const prop = map[key];
+          if (!prop) return;
+          state[prop] = !state[prop];
+          btn.classList.toggle('opacity-40', !state[prop]);
           renderTrendChart();
         });
       });
