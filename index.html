@@ -1262,6 +1262,60 @@
           <span id="tvBarsCount" class="font-bold tabular-nums"></span>
         </div>
       </div>
+
+      <!-- Integrated Read-Only Sessions Info Panel (linked to Sessions log without mixing ChartData) -->
+      <div id="tvSessionPanel" class="bg-white dark:bg-[#131722] rounded-2xl border border-slate-200 dark:border-[#2a2e39] shadow-sm overflow-hidden">
+        <div class="px-3.5 py-2.5 border-b border-slate-100 dark:border-[#2a2e39] flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 class="text-xs sm:text-sm font-extrabold flex items-center gap-1.5">
+              <i data-lucide="database" class="w-4 h-4 text-indigo-500"></i>
+              معلومات السهم وسجل الجلسات
+            </h3>
+            <span id="tvSessionSymBadge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300">—</span>
+            <span id="tvSessionCountBadge" class="text-[11px] text-slate-500 dark:text-slate-400 font-bold"></span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="tvOpenFullSessionsBtn" class="h-7 px-2.5 rounded-lg border border-slate-200 dark:border-[#363a45] bg-slate-50 dark:bg-[#1e222d] hover:bg-slate-100 dark:hover:bg-[#2a2e39] text-[11px] font-bold inline-flex items-center gap-1">
+              <i data-lucide="table-2" class="w-3.5 h-3.5"></i> فتح السجل الكامل
+            </button>
+            <button type="button" id="tvToggleSessionPanelBtn" class="h-7 px-2.5 rounded-lg border border-slate-200 dark:border-[#363a45] bg-slate-50 dark:bg-[#1e222d] hover:bg-slate-100 dark:hover:bg-[#2a2e39] text-[11px] font-bold inline-flex items-center gap-1">
+              <span id="tvToggleSessionPanelTxt">إخفاء</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="tvSessionPanelBody" class="p-3 sm:p-3.5 space-y-3">
+          <div id="tvSessionKpis" class="grid grid-cols-2 lg:grid-cols-4 gap-2 text-xs"></div>
+
+          <!-- Desktop Compact Table -->
+          <div class="hidden sm:block overflow-x-auto rounded-xl border border-slate-200/80 dark:border-[#2a2e39]">
+            <table class="w-full text-right text-[11px]">
+              <thead class="bg-slate-50 dark:bg-[#1e222d] text-slate-600 dark:text-slate-300 font-extrabold">
+                <tr>
+                  <th class="px-2.5 py-2 whitespace-nowrap">التاريخ</th>
+                  <th class="px-2.5 py-2 whitespace-nowrap">الإغلاق</th>
+                  <th class="px-2.5 py-2 whitespace-nowrap">القيمة النقدية</th>
+                  <th class="px-2.5 py-2 whitespace-nowrap">الكمية</th>
+                  <th class="px-2.5 py-2 whitespace-nowrap">عدد العمليات</th>
+                  <th class="px-2.5 py-2 whitespace-nowrap">متوسط الصفقة</th>
+                  <th class="px-2.5 py-2 whitespace-nowrap">VWAP</th>
+                  <th class="px-2.5 py-2 whitespace-nowrap">CLV / RVOL</th>
+                  <th class="px-2.5 py-2 whitespace-nowrap">الإشارة</th>
+                </tr>
+              </thead>
+              <tbody id="tvSessionTableBody" class="divide-y divide-slate-100 dark:divide-[#2a2e39]"></tbody>
+            </table>
+          </div>
+
+          <!-- Mobile Compact Cards -->
+          <div id="tvSessionMobileList" class="sm:hidden space-y-2"></div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <span class="text-slate-400">عرض للّقراءة فقط من سجل الجلسات — بيانات الشارت التاريخية تبقى منفصلة تمامًا.</span>
+            <button type="button" id="tvSessionShowMoreBtn" class="hidden h-7 px-3 rounded-lg bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 font-bold hover:bg-indigo-100 dark:hover:bg-indigo-900/50"></button>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- ==================== TAB 5: SIGNALS GUIDE ==================== -->
@@ -5611,9 +5665,192 @@ hline(30, title="تشبع بيع", color=color.green)`,
       if (Number.isFinite(pct)) parts.push(`<span class="${cCls}">${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%</span>`);
       ohlcEl.innerHTML = parts.join('');
       const extras = [];
+      const sRec = (tvState.sessionByDate && pt.time) ? tvState.sessionByDate[pt.time] : null;
+      const dispVal = (sRec && Number.isFinite(sRec.value) && sRec.value > 0) ? sRec.value : (Number.isFinite(pt.value) && pt.value > 0 ? pt.value : NaN);
+      const dispTrades = (sRec && Number.isFinite(sRec.trades) && sRec.trades > 0) ? sRec.trades : (Number.isFinite(pt.trades) && pt.trades > 0 ? pt.trades : NaN);
+      const dispAvgTrade = (sRec && Number.isFinite(sRec.avgTradeValue) && sRec.avgTradeValue > 0)
+        ? sRec.avgTradeValue
+        : ((Number.isFinite(dispVal) && Number.isFinite(dispTrades) && dispTrades > 0) ? dispVal / dispTrades : NaN);
+      if (Number.isFinite(dispVal) && dispVal > 0) extras.push(`<span class="text-slate-500 dark:text-slate-400">القيمة: <span class="text-emerald-600 dark:text-emerald-400 font-extrabold">${formatMoney(dispVal, true)}</span></span>`);
       if (Number.isFinite(pt.volume) && pt.volume > 0) extras.push(`<span class="text-slate-500 dark:text-slate-400">الكمية: <span class="text-slate-800 dark:text-slate-100">${formatCompact(pt.volume)}</span></span>`);
+      if (Number.isFinite(dispTrades) && dispTrades > 0) extras.push(`<span class="text-slate-500 dark:text-slate-400">العمليات: <span class="text-indigo-600 dark:text-indigo-300 font-extrabold">${formatNum(dispTrades)}</span></span>`);
+      if (Number.isFinite(dispAvgTrade) && dispAvgTrade > 0) extras.push(`<span class="text-slate-500 dark:text-slate-400">م.صفقة: <span class="text-slate-800 dark:text-slate-100">${formatMoney(dispAvgTrade, true)}</span></span>`);
       if (Number.isFinite(pt.vwap) && pt.vwap > 0) extras.push(`<span class="text-amber-600 dark:text-amber-400">VWAP: ${pt.vwap.toFixed(2)}</span>`);
       extraEl.innerHTML = extras.join('');
+      if (sRec && typeof renderTvSessionKpis === 'function') renderTvSessionKpis(sRec);
+    }
+
+    function _tvSignalChip(r) {
+      if (!r) return '';
+      if (r.vsaSignal === 'inflow') return '<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800">سيولة داخلة</span>';
+      if (r.vsaSignal === 'outflow') return '<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-900/30 dark:text-rose-300 dark:border-rose-800">سيولة خارجة</span>';
+      if (r.flowSignal === 'big') return '<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-300 dark:border-indigo-800">صفقات كبيرة</span>';
+      if (r.flowSignal === 'retail') return '<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800">نشاط أفراد</span>';
+      return '<span class="text-slate-400 text-[10px]">عادي</span>';
+    }
+
+    function renderTvSessionKpis(r) {
+      const box = document.getElementById('tvSessionKpis');
+      if (!box) return;
+      if (!r) {
+        box.innerHTML = '<div class="col-span-2 lg:col-span-4 rounded-xl bg-slate-50 dark:bg-[#1e222d] border border-slate-200/70 dark:border-[#2a2e39] px-3 py-3 text-center text-slate-500 dark:text-slate-400 text-xs">لا توجد جلسات مسجلة لهذا السهم داخل «سجل الجلسات» بعد — بيانات الشارت التاريخية تبقى منفصلة ولا تظهر هنا.</div>';
+        return;
+      }
+      const clvStr = Number.isFinite(r.clv) ? `${r.clv >= 0 ? '+' : ''}${r.clv.toFixed(2)}` : '—';
+      const clvCls = Number.isFinite(r.clv) ? (r.clv >= 0.2 ? 'text-emerald-600 dark:text-emerald-400' : (r.clv <= -0.2 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-600 dark:text-slate-300')) : 'text-slate-400';
+      const rvolStr = Number.isFinite(r.rvolRatio) ? `${r.rvolRatio.toFixed(2)}x` : '—';
+      const shareStr = Number.isFinite(r.marketSharePct) ? `حصة السوق ${r.marketSharePct.toFixed(1)}%` : (r.date || '');
+      const hasReasons = Array.isArray(r.signalReasons) && r.signalReasons.length > 0;
+      const reasonBtn = hasReasons
+        ? `<button type="button" class="tv-session-reason-btn text-[10px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline" data-date="${escapeHtml(r.date)}">السبب؟</button>`
+        : '';
+      box.innerHTML = `
+        <div class="rounded-xl bg-slate-50 dark:bg-[#1e222d] border border-slate-200/70 dark:border-[#2a2e39] px-3 py-2">
+          <div class="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-semibold">
+            <span>القيمة النقدية</span>
+            <span class="tabular-nums">${escapeHtml(r.date || '')}</span>
+          </div>
+          <div class="font-extrabold text-sm text-emerald-600 dark:text-emerald-400 mt-0.5 tabular-nums">${formatMoney(r.value, true)}</div>
+          <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">${shareStr}</div>
+        </div>
+        <div class="rounded-xl bg-slate-50 dark:bg-[#1e222d] border border-slate-200/70 dark:border-[#2a2e39] px-3 py-2">
+          <div class="text-[10px] text-slate-500 dark:text-slate-400 font-semibold">كمية الأسهم</div>
+          <div class="font-extrabold text-sm mt-0.5 tabular-nums">${formatCompact(r.volume)}</div>
+          <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">RVOL: <span class="font-bold text-slate-700 dark:text-slate-200">${rvolStr}</span></div>
+        </div>
+        <div class="rounded-xl bg-slate-50 dark:bg-[#1e222d] border border-slate-200/70 dark:border-[#2a2e39] px-3 py-2">
+          <div class="text-[10px] text-slate-500 dark:text-slate-400 font-semibold">عدد العمليات</div>
+          <div class="font-extrabold text-sm text-indigo-600 dark:text-indigo-300 mt-0.5 tabular-nums">${formatNum(r.trades)}</div>
+          <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">متوسط الصفقة: <span class="font-bold text-slate-700 dark:text-slate-200">${formatMoney(r.avgTradeValue, true)}</span></div>
+        </div>
+        <div class="rounded-xl bg-slate-50 dark:bg-[#1e222d] border border-slate-200/70 dark:border-[#2a2e39] px-3 py-2">
+          <div class="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-semibold">
+            <span>VWAP / الإشارة</span>
+            ${reasonBtn}
+          </div>
+          <div class="flex items-center justify-between gap-1 mt-0.5">
+            <span class="font-extrabold text-sm text-amber-600 dark:text-amber-400 tabular-nums">${Number.isFinite(r.vwap) ? r.vwap.toFixed(2) : '—'}</span>
+            ${_tvSignalChip(r)}
+          </div>
+          <div class="text-[10px] mt-0.5 tabular-nums">CLV: <span dir="ltr" class="font-bold ${clvCls}">${clvStr}</span></div>
+        </div>
+      `;
+      box.querySelectorAll('.tv-session-reason-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openReasonModal(`سبب إشارة ${r.symbol} — ${r.date}`, r.signalReasons || [], r.note || '');
+        });
+      });
+    }
+
+    function renderTvSessionPanel(symbol) {
+      const norm = normalizeSymKey(symbol || tvState.symbol || '');
+      const symBadge = document.getElementById('tvSessionSymBadge');
+      const cntBadge = document.getElementById('tvSessionCountBadge');
+      const tbody = document.getElementById('tvSessionTableBody');
+      const mob = document.getElementById('tvSessionMobileList');
+      const moreBtn = document.getElementById('tvSessionShowMoreBtn');
+      if (symBadge) symBadge.textContent = norm || '—';
+
+      const rows = getEnrichedRecords()
+        .filter(r => normalizeSymKey(r.symbol) === norm)
+        .sort((a, b) => parseLooseDateMs(b.date) - parseLooseDateMs(a.date));
+
+      // Cache lookup map by YYYY-MM-DD so chart legend hover shows trades & value instantaneously
+      const byDate = {};
+      for (const r of rows) {
+        const dt = toTvDateStr(r.date) || r.date;
+        if (dt && !byDate[dt]) byDate[dt] = r;
+        if (r.date && !byDate[r.date]) byDate[r.date] = r;
+      }
+      tvState.sessionByDate = byDate;
+
+      if (cntBadge) cntBadge.textContent = rows.length ? `${rows.length} جلسة مسجلة` : 'لا توجد جلسات مسجلة';
+      renderTvSessionKpis(rows[0] || null);
+
+      const showAll = !!tvState.showAllSessions;
+      const limit = showAll ? rows.length : 10;
+      const visible = rows.slice(0, limit);
+
+      if (moreBtn) {
+        if (rows.length > 10) {
+          moreBtn.classList.remove('hidden');
+          moreBtn.textContent = showAll ? 'عرض أحدث 10 فقط' : `عرض الكل (${rows.length})`;
+        } else {
+          moreBtn.classList.add('hidden');
+        }
+      }
+
+      const isMobile = window.matchMedia && window.matchMedia('(max-width: 639px)').matches;
+      const selectDateRow = (r) => {
+        renderTvSessionKpis(r);
+        const dt = toTvDateStr(r.date) || r.date;
+        if (tvState.pointsByTime && tvState.pointsByTime[dt]) {
+          updateTvLegend(tvState.pointsByTime[dt]);
+        }
+      };
+
+      if (tbody && !isMobile) {
+        tbody.innerHTML = visible.length ? visible.map((r, idx) => {
+          const clvStr = Number.isFinite(r.clv) ? `${r.clv >= 0 ? '+' : ''}${r.clv.toFixed(2)}` : '—';
+          const clvCls = Number.isFinite(r.clv) ? (r.clv >= 0.2 ? 'text-emerald-600 dark:text-emerald-400' : (r.clv <= -0.2 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500')) : 'text-slate-400';
+          const rvolStr = Number.isFinite(r.rvolRatio) ? `${r.rvolRatio.toFixed(2)}x` : '—';
+          return `
+            <tr data-tv-sidx="${idx}" class="cursor-pointer hover:bg-indigo-50/50 dark:hover:bg-[#1e222d] transition">
+              <td class="px-2.5 py-2 font-bold whitespace-nowrap tabular-nums">${escapeHtml(r.date)}</td>
+              <td class="px-2.5 py-2 font-extrabold whitespace-nowrap tabular-nums">${Number.isFinite(r.close) ? r.close.toFixed(2) : '—'}</td>
+              <td class="px-2.5 py-2 font-extrabold text-emerald-600 dark:text-emerald-400 whitespace-nowrap tabular-nums">${formatMoney(r.value, true)}</td>
+              <td class="px-2.5 py-2 whitespace-nowrap tabular-nums">${formatCompact(r.volume)}</td>
+              <td class="px-2.5 py-2 font-bold text-indigo-600 dark:text-indigo-300 whitespace-nowrap tabular-nums">${formatNum(r.trades)}</td>
+              <td class="px-2.5 py-2 whitespace-nowrap tabular-nums">${formatMoney(r.avgTradeValue, true)}</td>
+              <td class="px-2.5 py-2 font-bold text-amber-600 dark:text-amber-400 whitespace-nowrap tabular-nums">${Number.isFinite(r.vwap) ? r.vwap.toFixed(2) : '—'}</td>
+              <td class="px-2.5 py-2 whitespace-nowrap tabular-nums"><span dir="ltr" class="${clvCls} font-bold">${clvStr}</span> <span class="text-slate-400">/</span> <span>${rvolStr}</span></td>
+              <td class="px-2.5 py-2 whitespace-nowrap">${_tvSignalChip(r)}</td>
+            </tr>`;
+        }).join('') : `<tr><td colspan="9" class="px-3 py-4 text-center text-slate-400">لا توجد جلسات مسجلة لهذا السهم.</td></tr>`;
+
+        tbody.querySelectorAll('tr[data-tv-sidx]').forEach(tr => {
+          tr.addEventListener('click', () => {
+            const idx = parseInt(tr.getAttribute('data-tv-sidx'), 10);
+            if (visible[idx]) selectDateRow(visible[idx]);
+          });
+        });
+      }
+
+      if (mob && isMobile) {
+        mob.innerHTML = visible.length ? visible.map((r, idx) => {
+          const clvStr = Number.isFinite(r.clv) ? `${r.clv >= 0 ? '+' : ''}${r.clv.toFixed(2)}` : '—';
+          const rvolStr = Number.isFinite(r.rvolRatio) ? `${r.rvolRatio.toFixed(2)}x` : '—';
+          return `
+            <div data-tv-sidx="${idx}" class="rounded-xl border border-slate-200 dark:border-[#2a2e39] bg-slate-50/70 dark:bg-[#1e222d]/80 p-2.5 space-y-1.5 cursor-pointer active:scale-[0.99] transition">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-extrabold text-xs tabular-nums">${escapeHtml(r.date)}</span>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-extrabold tabular-nums">${Number.isFinite(r.close) ? r.close.toFixed(2) : '—'}</span>
+                  ${_tvSignalChip(r)}
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5 text-[10px]">
+                <div><span class="text-slate-400 block">القيمة</span><span class="font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">${formatMoney(r.value, true)}</span></div>
+                <div><span class="text-slate-400 block">الكمية</span><span class="font-bold tabular-nums">${formatCompact(r.volume)}</span></div>
+                <div><span class="text-slate-400 block">العمليات</span><span class="font-extrabold text-indigo-600 dark:text-indigo-300 tabular-nums">${formatNum(r.trades)}</span></div>
+              </div>
+              <div class="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200/60 dark:border-[#2a2e39]">
+                <span class="tabular-nums">م.صفقة: <strong class="text-slate-700 dark:text-slate-200">${formatMoney(r.avgTradeValue, true)}</strong></span>
+                <span class="tabular-nums">VWAP: <strong class="text-amber-600 dark:text-amber-400">${Number.isFinite(r.vwap) ? r.vwap.toFixed(2) : '—'}</strong></span>
+                <span class="tabular-nums">CLV: <span dir="ltr">${clvStr}</span> · ${rvolStr}</span>
+              </div>
+            </div>`;
+        }).join('') : `<div class="text-center text-xs text-slate-400 py-3">لا توجد جلسات مسجلة لهذا السهم.</div>`;
+
+        mob.querySelectorAll('div[data-tv-sidx]').forEach(el => {
+          el.addEventListener('click', () => {
+            const idx = parseInt(el.getAttribute('data-tv-sidx'), 10);
+            if (visible[idx]) selectDateRow(visible[idx]);
+          });
+        });
+      }
+
+      if (window.lucide) lucide.createIcons();
     }
 
     function syncTvSymbolSelect() {
@@ -5720,7 +5957,7 @@ hline(30, title="تشبع بيع", color=color.green)`,
       if (tvState.dataSource === 'merged' || tvState.dataSource === 'chart_only') {
         for (const hr of histOnly) {
           const t = toTvDateStr(hr.time || hr.date);
-          if (t) rawMap.set(t, { date: t, open: hr.open, high: hr.high, low: hr.low, close: hr.close, volume: hr.volume || 0, value: 0, _source: 'chart' });
+          if (t) rawMap.set(t, { date: t, open: hr.open, high: hr.high, low: hr.low, close: hr.close, volume: Number(hr.volume) || 0, value: Number(hr.value) || 0, trades: Number(hr.trades) || 0, _source: 'chart' });
         }
       }
       if (tvState.dataSource === 'merged' || tvState.dataSource === 'sessions_only') {
@@ -5770,7 +6007,9 @@ hline(30, title="تشبع بيع", color=color.green)`,
           high: safeHigh,
           low: safeLow,
           close: closeVal,
-          volume: r.volume,
+          volume: Number(r.volume) || 0,
+          value: Number(r.value) || 0,
+          trades: Number(r.trades) || 0,
           vwap,
         };
       }
@@ -5961,6 +6200,7 @@ hline(30, title="تشبع بيع", color=color.green)`,
 
       const lastKey = tvState.orderedTimes[tvState.orderedTimes.length - 1];
       tvState.latestPoint = tvState.pointsByTime[lastKey] || null;
+      renderTvSessionPanel(tvState.symbol);
       updateTvLegend(tvState.latestPoint);
 
       // Optional synchronized RSI (14) pane
@@ -6241,6 +6481,32 @@ hline(30, title="تشبع بيع", color=color.green)`,
       document.getElementById('emptyStartImportBtn').addEventListener('click', () => switchTab('import'));
       const openGuideBtn = document.getElementById('openGuideFromSessionsBtn');
       if (openGuideBtn) openGuideBtn.addEventListener('click', () => switchTab('guide'));
+      const tvOpenFullBtn = document.getElementById('tvOpenFullSessionsBtn');
+      if (tvOpenFullBtn) {
+        tvOpenFullBtn.addEventListener('click', () => {
+          const searchEl = document.getElementById('tableSearch');
+          if (searchEl && tvState.symbol) searchEl.value = tvState.symbol;
+          switchTab('sessions');
+        });
+      }
+      const tvTogglePanelBtn = document.getElementById('tvToggleSessionPanelBtn');
+      if (tvTogglePanelBtn) {
+        tvTogglePanelBtn.addEventListener('click', () => {
+          const body = document.getElementById('tvSessionPanelBody');
+          const txt = document.getElementById('tvToggleSessionPanelTxt');
+          if (!body) return;
+          const hidden = body.classList.toggle('hidden');
+          if (txt) txt.textContent = hidden ? 'إظهار' : 'إخفاء';
+        });
+      }
+      const tvMoreBtn = document.getElementById('tvSessionShowMoreBtn');
+      if (tvMoreBtn) {
+        tvMoreBtn.addEventListener('click', () => {
+          tvState.showAllSessions = !tvState.showAllSessions;
+          renderTvSessionPanel(tvState.symbol);
+        });
+      }
+
       const tvSel = document.getElementById('tvSymbolSelect');
       if (tvSel) {
         tvSel.addEventListener('change', () => {
@@ -6673,13 +6939,34 @@ hline(30, title="تشبع بيع", color=color.green)`,
       });
 
       // Chart-Only Historical OHLCV parser & modal events
+      function splitCsvLine(line, delim) {
+        const res = [];
+        let cur = '';
+        let inQ = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+            else inQ = !inQ;
+          } else if (ch === delim && !inQ) {
+            res.push(cur);
+            cur = '';
+          } else {
+            cur += ch;
+          }
+        }
+        res.push(cur);
+        return res;
+      }
+
       function parseChartHistoryText(raw) {
         const lines = String(raw || '').replace(/\r/g, '').split('\n').map(l => l.trim()).filter(Boolean);
         const out = [];
         for (const line of lines) {
           // Skip header lines
-          if (/^(date|time|التاريخ)/i.test(line)) continue;
-          const parts = line.includes('\t') ? line.split('\t') : line.includes(';') ? line.split(';') : line.split(',');
+          if (/^"?(date|time|التاريخ)/i.test(line)) continue;
+          const delim = line.includes('\t') ? '\t' : (line.includes(';') ? ';' : ',');
+          const parts = splitCsvLine(line, delim);
           if (parts.length < 5) continue;
           const clean = (s) => parseSmartNumber(String(s || '').replace(/"/g, '').trim());
           const tRaw = String(parts[0] || '').replace(/"/g, '').trim();
@@ -6690,17 +6977,159 @@ hline(30, title="تشبع بيع", color=color.green)`,
           const low = clean(parts[3]);
           const close = clean(parts[4]);
           const volume = parts.length >= 6 ? clean(parts[5]) : 0;
+          const value = parts.length >= 7 ? clean(parts[6]) : 0;
+          const trades = parts.length >= 8 ? clean(parts[7]) : 0;
           if (![open, high, low, close].every(v => Number.isFinite(v) && v > 0)) continue;
-          out.push({
+          const bar = {
             time,
             open,
             high: Math.max(open, high, low, close),
             low: Math.min(open, high, low, close),
             close,
             volume: Number.isFinite(volume) && volume > 0 ? volume : 0,
-          });
+          };
+          if (Number.isFinite(value) && value > 0) bar.value = value;
+          if (Number.isFinite(trades) && trades > 0) bar.trades = trades;
+          out.push(bar);
         }
         return out;
+      }
+
+      function parseChartHistoryJson(raw, filterSym = '') {
+        const trimmed = String(raw || '').trim();
+        if (!trimmed || (trimmed[0] !== '{' && trimmed[0] !== '[')) return { isJson: false };
+        let parsedObj;
+        try {
+          parsedObj = JSON.parse(trimmed);
+        } catch (err) {
+          return { isJson: true, error: 'صيغة JSON غير مكتملة أو بها خطأ نحوي (تأكد من نسخ الملف كاملاً حتى القوس الأخير }).' };
+        }
+        const recs = Array.isArray(parsedObj)
+          ? parsedObj
+          : (Array.isArray(parsedObj?.records) ? parsedObj.records : null);
+        if (!recs) {
+          return { isJson: true, error: 'ملف JSON لا يحتوي على مصفوفة records صالحة.' };
+        }
+
+        // Build temporary local alias map (never mutates user's saved aliases)
+        const localAliasMap = {};
+        if (parsedObj && Array.isArray(parsedObj.aliases)) {
+          for (const a of parsedObj.aliases) {
+            const fromKey = String(a?.from || '').trim().toLowerCase();
+            const toVal = normalizeSymKey(a?.to || '');
+            if (fromKey && toVal) localAliasMap[fromKey] = toVal;
+          }
+        }
+        const resolveJsonSym = (s) => {
+          const rawS = String(s || '').trim();
+          if (!rawS) return '';
+          const mapped = localAliasMap[rawS.toLowerCase()];
+          return normalizeSymKey(mapped || rawS);
+        };
+
+        const wantSym = normalizeSymKey(filterSym || '');
+        const bySym = {};
+        let totalRows = 0;
+
+        for (const r of recs) {
+          if (!r || typeof r !== 'object') continue;
+          const time = toTvDateStr(r.date || r.time || '');
+          if (!time) continue;
+          const sym = resolveJsonSym(r.symbol || r.ticker || '') || wantSym;
+          if (!sym) continue;
+          if (wantSym && sym !== wantSym) continue;
+
+          const close = Number(r.close);
+          const open = Number.isFinite(Number(r.open)) && Number(r.open) > 0 ? Number(r.open) : close;
+          const high = Number.isFinite(Number(r.high)) && Number(r.high) > 0 ? Number(r.high) : Math.max(open, close);
+          const low = Number.isFinite(Number(r.low)) && Number(r.low) > 0 ? Number(r.low) : Math.min(open, close);
+          const volume = Number.isFinite(Number(r.volume)) && Number(r.volume) > 0 ? Number(r.volume) : 0;
+          const value = Number.isFinite(Number(r.value)) && Number(r.value) > 0 ? Number(r.value) : 0;
+          const trades = Number.isFinite(Number(r.trades)) && Number(r.trades) > 0 ? Number(r.trades) : 0;
+
+          if (![open, high, low, close].every(v => Number.isFinite(v) && v > 0)) continue;
+          const bar = {
+            time,
+            open,
+            high: Math.max(open, high, low, close),
+            low: Math.min(open, high, low, close),
+            close,
+            volume,
+          };
+          if (value > 0) bar.value = value;
+          if (trades > 0) bar.trades = trades;
+          if (!bySym[sym]) bySym[sym] = [];
+          bySym[sym].push(bar);
+          totalRows++;
+        }
+
+        return { isJson: true, bySym, totalRows, symCount: Object.keys(bySym).length };
+      }
+
+      function parseChartHistoryHtmlTable(raw) {
+        const s = String(raw || '').trim();
+        if (!/<table[\s>]|<tr[\s>]|<td[\s>]/i.test(s)) return { isHtml: false };
+        const doc = new DOMParser().parseFromString(s, 'text/html');
+        const rows = [...doc.querySelectorAll('tr')];
+        if (rows.length === 0) return { isHtml: true, out: [] };
+
+        // Detect column indices dynamically from header row (supports StockAnalysis, Investing, Yahoo, EGX)
+        let dateIdx = -1, openIdx = -1, highIdx = -1, lowIdx = -1, closeIdx = -1, volIdx = -1, valIdx = -1, tradesIdx = -1;
+        let headerRowIdx = -1;
+        for (let i = 0; i < Math.min(rows.length, 5); i++) {
+          const cells = [...rows[i].querySelectorAll('th, td')];
+          if (cells.length < 4) continue;
+          const texts = cells.map(c => String(c.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase());
+          const hasHeader = texts.some(t => /\b(date|time|open|high|low|close|volume)\b|التاريخ|الفتح|الاعلى|الأعلى|الادنى|الأدنى|الاغلاق|الإغلاق|الكمية|الحجم/.test(t));
+          if (!hasHeader) continue;
+          headerRowIdx = i;
+          texts.forEach((t, idx) => {
+            if (dateIdx < 0 && (/date|time|التاريخ/.test(t))) dateIdx = idx;
+            else if (openIdx < 0 && (/\bopen\b|الفتح|افتتاح/.test(t))) openIdx = idx;
+            else if (highIdx < 0 && (/\bhigh\b|الأعلى|الاعلى|أعلى|اعلى/.test(t))) highIdx = idx;
+            else if (lowIdx < 0 && (/\blow\b|الأدنى|الادنى|أدنى|ادنى/.test(t))) lowIdx = idx;
+            else if (closeIdx < 0 && (/\bclose\b|الإغلاق|الاغلاق|إغلاق|اغلاق/.test(t) && !/adj/.test(t))) closeIdx = idx;
+            else if (volIdx < 0 && (/volume|\bvol\b|الكمية|كمية|الحجم/.test(t))) volIdx = idx;
+            else if (valIdx < 0 && (/value|turnover|القيمة|قيمة/.test(t))) valIdx = idx;
+            else if (tradesIdx < 0 && (/trades|deals|العمليات|صفقات/.test(t))) tradesIdx = idx;
+          });
+          break;
+        }
+        if (dateIdx < 0) dateIdx = 0;
+        if (openIdx < 0) openIdx = 1;
+        if (highIdx < 0) highIdx = 2;
+        if (lowIdx < 0) lowIdx = 3;
+        if (closeIdx < 0) closeIdx = 4;
+        if (volIdx < 0) volIdx = 5;
+
+        const out = [];
+        for (let i = headerRowIdx + 1; i < rows.length; i++) {
+          const cells = [...rows[i].querySelectorAll('td')];
+          if (cells.length < 5) continue;
+          const cellText = (idx) => (idx >= 0 && idx < cells.length) ? String(cells[idx].textContent || '').replace(/\s+/g, ' ').trim() : '';
+          const time = toTvDateStr(cellText(dateIdx));
+          if (!time) continue;
+          const open = parseSmartNumber(cellText(openIdx));
+          const high = parseSmartNumber(cellText(highIdx));
+          const low = parseSmartNumber(cellText(lowIdx));
+          const close = parseSmartNumber(cellText(closeIdx));
+          const volume = parseSmartNumber(cellText(volIdx));
+          const value = valIdx >= 0 ? parseSmartNumber(cellText(valIdx)) : NaN;
+          const trades = tradesIdx >= 0 ? parseSmartNumber(cellText(tradesIdx)) : NaN;
+          if (![open, high, low, close].every(v => Number.isFinite(v) && v > 0)) continue;
+          const bar = {
+            time,
+            open,
+            high: Math.max(open, high, low, close),
+            low: Math.min(open, high, low, close),
+            close,
+            volume: Number.isFinite(volume) && volume > 0 ? volume : 0,
+          };
+          if (Number.isFinite(value) && value > 0) bar.value = value;
+          if (Number.isFinite(trades) && trades > 0) bar.trades = trades;
+          out.push(bar);
+        }
+        return { isHtml: true, out };
       }
 
       const updateTvHistSummary = () => {
@@ -6739,14 +7168,59 @@ hline(30, title="تشبع بيع", color=color.green)`,
         const raw = document.getElementById('tvHistPasteInput')?.value || '';
         const mode = document.getElementById('tvHistModeSelect')?.value || 'merge';
         const errEl = document.getElementById('tvHistError');
+
+        // Try JSON format first (e.g. {"version":2,"aliases":[...],"records":[...]})
+        const jsonRes = parseChartHistoryJson(raw, sym);
+        if (jsonRes.isJson) {
+          if (jsonRes.error) {
+            errEl.textContent = jsonRes.error;
+            errEl.classList.remove('hidden');
+            return;
+          }
+          if (jsonRes.totalRows === 0) {
+            errEl.textContent = sym
+              ? `لم يتم العثور على جلسات صالحة للسهم ${sym} داخل ملف JSON. امسح رمز السهم لاستيراد كل الأسهم الموجودة في الملف.`
+              : 'لم يتم العثور على جلسات OHLC صالحة داخل ملف JSON.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          errEl.classList.add('hidden');
+          const importedSyms = Object.keys(jsonRes.bySym);
+          for (const sKey of importedSyms) {
+            const map = new Map();
+            if (mode === 'merge') {
+              for (const ex of (tvState.chartHistoryBySymbol[sKey] || [])) map.set(ex.time, ex);
+            }
+            for (const p of jsonRes.bySym[sKey]) map.set(p.time, p);
+            tvState.chartHistoryBySymbol[sKey] = [...map.values()].sort((a, b) => a.time.localeCompare(b.time));
+          }
+          saveTvJson(TV_HIST_KEY, tvState.chartHistoryBySymbol);
+          if (importedSyms.length === 1) tvState.symbol = importedSyms[0];
+          else if (!tvState.symbol || !importedSyms.includes(tvState.symbol)) tvState.symbol = importedSyms[0];
+          document.getElementById('tvHistPasteInput').value = '';
+          updateTvHistSummary();
+          document.getElementById('tvHistModal')?.classList.add('hidden');
+          renderTradingViewTab();
+          const msg = importedSyms.length === 1
+            ? `تم حفظ ${jsonRes.totalRows} جلسة في الشارت فقط للسهم ${importedSyms[0]} بدون المساس بسجل الجلسات`
+            : `تم حفظ ${jsonRes.totalRows} جلسة لـ ${importedSyms.length} سهم في الشارت فقط بدون المساس بسجل الجلسات`;
+          showToast(msg, 'success');
+          if ((state.sync.url || '').trim()) pushChartDataToSheets(false, []);
+          return;
+        }
+
+        // HTML Table (e.g. StockAnalysis) or standard CSV / TSV fallback
         if (!sym) {
-          errEl.textContent = 'اكتب رمز السهم أولاً (مثال: COMI).';
+          errEl.textContent = 'اكتب رمز السهم أولاً (مثال: COMI) أو الصق ملف JSON لاستيراد كل الأسهم.';
           errEl.classList.remove('hidden');
           return;
         }
-        const parsed = parseChartHistoryText(raw);
+        const htmlRes = parseChartHistoryHtmlTable(raw);
+        const parsed = htmlRes.isHtml ? htmlRes.out : parseChartHistoryText(raw);
         if (parsed.length === 0) {
-          errEl.textContent = 'لم يتم العثور على صفوف OHLC صالحة. تأكد من الترتيب: Date, Open, High, Low, Close, Volume.';
+          errEl.textContent = htmlRes.isHtml
+            ? 'تم اكتشاف جدول HTML لكن لم يُعثر على صفوف OHLC صالحة داخله.'
+            : 'لم يتم العثور على صفوف OHLC صالحة. تأكد من الترتيب: Date, Open, High, Low, Close, Volume أو جدول HTML أو صيغة JSON.';
           errEl.classList.remove('hidden');
           return;
         }
@@ -7971,8 +8445,8 @@ hline(30, title="تشبع بيع", color=color.green)`,
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <div>
-          <label class="block text-[11px] font-bold text-slate-500 mb-1">رمز السهم</label>
-          <input id="tvHistSymbolInput" type="text" autocapitalize="characters" spellcheck="false" placeholder="مثال: COMI" class="w-full h-9 px-3 rounded-lg border border-slate-300 dark:border-[#363a45] bg-slate-50 dark:bg-[#131722] text-sm font-extrabold uppercase focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          <label class="block text-[11px] font-bold text-slate-500 mb-1">رمز السهم <span class="text-[10px] font-normal text-slate-400">(اتركه فارغًا لاستيراد كل أسهم ملف JSON)</span></label>
+          <input id="tvHistSymbolInput" type="text" autocapitalize="characters" spellcheck="false" placeholder="مثال: COMI أو اتركه فارغًا لـ JSON" class="w-full h-9 px-3 rounded-lg border border-slate-300 dark:border-[#363a45] bg-slate-50 dark:bg-[#131722] text-sm font-extrabold uppercase focus:outline-none focus:ring-2 focus:ring-sky-500" />
         </div>
         <div>
           <label class="block text-[11px] font-bold text-slate-500 mb-1">وضع الحفظ</label>
@@ -7985,14 +8459,14 @@ hline(30, title="تشبع بيع", color=color.green)`,
 
       <div class="space-y-1.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <label class="text-[11px] font-bold text-slate-500">الصق بيانات CSV / Excel / Investing / Yahoo (التاريخ، فتح، أعلى، أدنى، إغلاق، الكمية):</label>
+          <label class="text-[11px] font-bold text-slate-500">الصق بيانات CSV / Excel / جدول HTML (مثل StockAnalysis) أو ملف JSON:</label>
           <label class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-50 text-sky-700 dark:bg-sky-900/30 dark:text-sky-300 border border-sky-200 dark:border-sky-800 cursor-pointer">
             <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-            رفع ملف CSV
-            <input id="tvHistFileInput" type="file" accept=".csv,.txt,.tsv" class="hidden" />
+            رفع ملف CSV / JSON / HTML
+            <input id="tvHistFileInput" type="file" accept=".csv,.txt,.tsv,.json,.html,.htm,application/json,text/html" class="hidden" />
           </label>
         </div>
-        <textarea id="tvHistPasteInput" dir="ltr" rows="8" placeholder="Date,Open,High,Low,Close,Volume&#10;2026-01-02,10.10,10.45,9.95,10.30,1250000&#10;2026-01-05,10.30,10.60,10.15,10.50,980000" class="w-full p-3 rounded-xl border border-slate-300 dark:border-[#363a45] bg-slate-50 dark:bg-[#131722] font-mono text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-sky-500"></textarea>
+        <textarea id="tvHistPasteInput" dir="ltr" rows="8" placeholder="CSV: Date,Open,High,Low,Close,Volume&#10;2026-01-02,10.10,10.45,9.95,10.30,1250000&#10;أو JSON: {&quot;version&quot;:2,&quot;records&quot;:[{&quot;date&quot;:&quot;2026-12-17&quot;,&quot;symbol&quot;:&quot;ICFC&quot;,&quot;open&quot;:27.1,&quot;high&quot;:27.68,&quot;low&quot;:25.9,&quot;close&quot;:26.81,&quot;volume&quot;:1148546}]}" class="w-full p-3 rounded-xl border border-slate-300 dark:border-[#363a45] bg-slate-50 dark:bg-[#131722] font-mono text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-sky-500"></textarea>
         <div id="tvHistSummary" class="text-[11px] font-bold text-slate-500 dark:text-slate-400"></div>
         <div id="tvHistError" class="hidden text-xs font-bold text-rose-500 bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-800 rounded-lg px-3 py-2"></div>
       </div>
